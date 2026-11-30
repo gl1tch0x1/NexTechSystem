@@ -1,479 +1,479 @@
 [
   {
     "id": "brand_hp",
-    "name": "HP",
-    "slug": "hp",
-    "isActive": true,
     "createdAt": "2026-11-12T14:00:00.000Z",
-    "updatedAt": "2026-11-16T14:25:27.744Z",
-    "productCount": 55
+    "isActive": true,
+    "name": "HP",
+    "productCount": 55,
+    "slug": "hp",
+    "updatedAt": "2026-11-30T16:39:56.590Z"
   },
   {
     "id": "brand_asus",
-    "name": "ASUS",
-    "slug": "asus",
-    "isActive": true,
     "createdAt": "2026-11-12T14:00:00.000Z",
-    "updatedAt": "2026-11-16T14:25:27.748Z",
-    "productCount": 18
+    "isActive": true,
+    "name": "ASUS",
+    "productCount": 20,
+    "slug": "asus",
+    "updatedAt": "2026-11-30T16:39:56.593Z"
   },
   {
     "id": "brand_dell",
-    "name": "Dell",
-    "slug": "dell",
-    "isActive": true,
     "createdAt": "2026-11-12T14:00:00.000Z",
-    "updatedAt": "2026-11-16T14:25:27.751Z",
-    "productCount": 28
+    "isActive": true,
+    "name": "Dell",
+    "productCount": 29,
+    "slug": "dell",
+    "updatedAt": "2026-11-30T16:39:56.599Z"
   },
   {
     "id": "brand_acer",
-    "name": "Acer",
-    "slug": "acer",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.014Z",
-    "updatedAt": "2026-11-16T14:25:27.753Z",
-    "productCount": 4
+    "isActive": true,
+    "name": "Acer",
+    "productCount": 5,
+    "slug": "acer",
+    "updatedAt": "2026-11-30T16:39:56.605Z"
   },
   {
     "id": "brand_lenovo",
-    "name": "Lenovo",
-    "slug": "lenovo",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.015Z",
-    "updatedAt": "2026-11-16T14:25:27.755Z",
-    "productCount": 23
+    "isActive": true,
+    "name": "Lenovo",
+    "productCount": 24,
+    "slug": "lenovo",
+    "updatedAt": "2026-11-30T16:39:56.612Z"
   },
   {
     "id": "brand_msi",
-    "name": "MSI",
-    "slug": "msi",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.017Z",
-    "updatedAt": "2026-11-16T14:25:27.758Z",
-    "productCount": 4
+    "isActive": true,
+    "name": "MSI",
+    "productCount": 4,
+    "slug": "msi",
+    "updatedAt": "2026-11-30T16:39:56.619Z"
   },
   {
     "id": "brand_sony",
-    "name": "Sony",
-    "slug": "sony",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.017Z",
-    "updatedAt": "2026-11-16T14:25:27.762Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Sony",
+    "productCount": 1,
+    "slug": "sony",
+    "updatedAt": "2026-11-30T16:39:56.624Z"
   },
   {
     "id": "brand_dji",
-    "name": "DJI",
-    "slug": "dji",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.017Z",
-    "updatedAt": "2026-11-16T14:25:27.764Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "DJI",
+    "productCount": 1,
+    "slug": "dji",
+    "updatedAt": "2026-11-30T16:39:56.631Z"
   },
   {
     "id": "brand_jbl",
-    "name": "JBL",
-    "slug": "jbl",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.017Z",
-    "updatedAt": "2026-11-16T14:25:27.766Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "JBL",
+    "productCount": 2,
+    "slug": "jbl",
+    "updatedAt": "2026-11-30T16:39:56.638Z"
   },
   {
     "id": "brand_anker",
-    "name": "Anker",
-    "slug": "anker",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.018Z",
-    "updatedAt": "2026-11-16T14:25:27.769Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Anker",
+    "productCount": 1,
+    "slug": "anker",
+    "updatedAt": "2026-11-30T16:39:56.644Z"
   },
   {
     "id": "brand_samsung",
-    "name": "Samsung",
-    "slug": "samsung",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.019Z",
-    "updatedAt": "2026-11-16T14:25:27.771Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Samsung",
+    "productCount": 2,
+    "slug": "samsung",
+    "updatedAt": "2026-11-30T16:39:56.651Z"
   },
   {
     "id": "brand_lg",
-    "name": "LG",
-    "slug": "lg",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.019Z",
-    "updatedAt": "2026-11-16T14:25:27.774Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "LG",
+    "productCount": 1,
+    "slug": "lg",
+    "updatedAt": "2026-11-30T16:39:56.658Z"
   },
   {
     "id": "brand_honeywell",
-    "name": "Honeywell",
-    "slug": "honeywell",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.019Z",
-    "updatedAt": "2026-11-16T14:25:27.776Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Honeywell",
+    "productCount": 1,
+    "slug": "honeywell",
+    "updatedAt": "2026-11-30T16:39:56.666Z"
   },
   {
     "id": "brand_ubiquiti",
-    "name": "Ubiquiti",
-    "slug": "ubiquiti",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.019Z",
-    "updatedAt": "2026-11-16T14:25:27.778Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Ubiquiti",
+    "productCount": 1,
+    "slug": "ubiquiti",
+    "updatedAt": "2026-11-30T16:39:56.673Z"
   },
   {
     "id": "brand_apple",
-    "name": "Apple",
-    "slug": "apple",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.019Z",
-    "updatedAt": "2026-11-16T14:25:27.782Z",
-    "productCount": 10
+    "isActive": true,
+    "name": "Apple",
+    "productCount": 10,
+    "slug": "apple",
+    "updatedAt": "2026-11-30T16:39:56.679Z"
   },
   {
     "id": "brand_microsoft",
-    "name": "Microsoft",
-    "slug": "microsoft",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.784Z",
-    "productCount": 6
+    "isActive": true,
+    "name": "Microsoft",
+    "productCount": 6,
+    "slug": "microsoft",
+    "updatedAt": "2026-11-30T16:39:56.685Z"
   },
   {
     "id": "brand_generic",
-    "name": "Generic",
-    "slug": "generic",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.787Z",
-    "productCount": 7
+    "isActive": true,
+    "name": "Generic",
+    "productCount": 9,
+    "slug": "generic",
+    "updatedAt": "2026-11-30T16:39:56.691Z"
   },
   {
     "id": "brand_haysenser",
-    "name": "Haysenser",
-    "slug": "haysenser",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.789Z",
-    "productCount": 4
+    "isActive": true,
+    "name": "Haysenser",
+    "productCount": 4,
+    "slug": "haysenser",
+    "updatedAt": "2026-11-30T16:39:56.697Z"
   },
   {
     "id": "brand_google",
-    "name": "Google",
-    "slug": "google",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.791Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "Google",
+    "productCount": 2,
+    "slug": "google",
+    "updatedAt": "2026-11-30T16:39:56.701Z"
   },
   {
     "id": "brand_rapoo",
-    "name": "Rapoo",
-    "slug": "rapoo",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.794Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Rapoo",
+    "productCount": 1,
+    "slug": "rapoo",
+    "updatedAt": "2026-11-30T16:39:56.718Z"
   },
   {
     "id": "brand_crucial",
-    "name": "Crucial",
-    "slug": "crucial",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.797Z",
-    "productCount": 18
+    "isActive": true,
+    "name": "Crucial",
+    "productCount": 18,
+    "slug": "crucial",
+    "updatedAt": "2026-11-30T16:39:56.734Z"
   },
   {
     "id": "brand_adata",
-    "name": "ADATA",
-    "slug": "adata",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.021Z",
-    "updatedAt": "2026-11-16T14:25:27.800Z",
-    "productCount": 5
+    "isActive": true,
+    "name": "ADATA",
+    "productCount": 5,
+    "slug": "adata",
+    "updatedAt": "2026-11-30T16:39:56.739Z"
   },
   {
     "id": "brand_cisco",
-    "name": "Cisco",
-    "slug": "cisco",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.802Z",
-    "productCount": 3
+    "isActive": true,
+    "name": "Cisco",
+    "productCount": 3,
+    "slug": "cisco",
+    "updatedAt": "2026-11-30T16:39:56.769Z"
   },
   {
     "id": "brand_intel",
-    "name": "Intel",
-    "slug": "intel",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.804Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "Intel",
+    "productCount": 3,
+    "slug": "intel",
+    "updatedAt": "2026-11-30T16:39:56.773Z"
   },
   {
     "id": "brand_toshiba",
-    "name": "Toshiba",
-    "slug": "toshiba",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.806Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Toshiba",
+    "productCount": 1,
+    "slug": "toshiba",
+    "updatedAt": "2026-11-30T16:39:56.778Z"
   },
   {
     "id": "brand_okade",
-    "name": "Okade",
-    "slug": "okade",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.808Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Okade",
+    "productCount": 1,
+    "slug": "okade",
+    "updatedAt": "2026-11-30T16:39:56.786Z"
   },
   {
     "id": "brand_redline",
-    "name": "Red Line",
-    "slug": "red-line",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.811Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Red Line",
+    "productCount": 1,
+    "slug": "red-line",
+    "updatedAt": "2026-11-30T16:39:56.797Z"
   },
   {
     "id": "brand_wd",
-    "name": "Western Digital",
-    "slug": "western-digital",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.814Z",
-    "productCount": 7
+    "isActive": true,
+    "name": "Western Digital",
+    "productCount": 7,
+    "slug": "western-digital",
+    "updatedAt": "2026-11-30T16:39:56.805Z"
   },
   {
     "id": "brand_seagate",
-    "name": "Seagate",
-    "slug": "seagate",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.817Z",
-    "productCount": 12
+    "isActive": true,
+    "name": "Seagate",
+    "productCount": 12,
+    "slug": "seagate",
+    "updatedAt": "2026-11-30T16:39:56.810Z"
   },
   {
     "id": "brand_transcend",
-    "name": "Transcend",
-    "slug": "transcend",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.819Z",
-    "productCount": 7
+    "isActive": true,
+    "name": "Transcend",
+    "productCount": 7,
+    "slug": "transcend",
+    "updatedAt": "2026-11-30T16:39:56.815Z"
   },
   {
     "id": "brand_razer",
-    "name": "Razer",
-    "slug": "razer",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.822Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Razer",
+    "productCount": 1,
+    "slug": "razer",
+    "updatedAt": "2026-11-30T16:39:56.820Z"
   },
   {
     "id": "brand_logitech",
-    "name": "Logitech",
-    "slug": "logitech",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.825Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "Logitech",
+    "productCount": 2,
+    "slug": "logitech",
+    "updatedAt": "2026-11-30T16:39:56.836Z"
   },
   {
     "id": "brand_adesso",
-    "name": "Adesso",
-    "slug": "adesso",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.828Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Adesso",
+    "productCount": 1,
+    "slug": "adesso",
+    "updatedAt": "2026-11-30T16:39:56.887Z"
   },
   {
     "id": "brand_kensington",
-    "name": "Kensington",
-    "slug": "kensington",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.831Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Kensington",
+    "productCount": 1,
+    "slug": "kensington",
+    "updatedAt": "2026-11-30T16:39:56.915Z"
   },
   {
     "id": "brand_mikrotik",
-    "name": "MikroTik",
-    "slug": "mikrotik",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.833Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "MikroTik",
+    "productCount": 1,
+    "slug": "mikrotik",
+    "updatedAt": "2026-11-30T16:39:56.919Z"
   },
   {
     "id": "brand_pullout",
-    "name": "Generic (Pull Out)",
-    "slug": "generic-pull-out-",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.022Z",
-    "updatedAt": "2026-11-16T14:25:27.836Z",
-    "productCount": 50
+    "isActive": true,
+    "name": "Generic (Pull Out)",
+    "productCount": 50,
+    "slug": "generic-pull-out-",
+    "updatedAt": "2026-11-30T16:39:56.938Z"
   },
   {
     "id": "brand_santak",
-    "name": "Santak",
-    "slug": "santak",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.838Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "Santak",
+    "productCount": 2,
+    "slug": "santak",
+    "updatedAt": "2026-11-30T16:39:56.942Z"
   },
   {
     "id": "brand_imation",
-    "name": "Imation",
-    "slug": "imation",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.840Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Imation",
+    "productCount": 1,
+    "slug": "imation",
+    "updatedAt": "2026-11-30T16:39:56.948Z"
   },
   {
     "id": "brand_hynix",
-    "name": "SK Hynix",
-    "slug": "sk-hynix",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.843Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "SK Hynix",
+    "productCount": 1,
+    "slug": "sk-hynix",
+    "updatedAt": "2026-11-30T16:39:56.954Z"
   },
   {
     "id": "brand_sandisk",
-    "name": "SanDisk",
-    "slug": "sandisk",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.845Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "SanDisk",
+    "productCount": 2,
+    "slug": "sandisk",
+    "updatedAt": "2026-11-30T16:39:56.957Z"
   },
   {
     "id": "brand_teamgroup",
-    "name": "TeamGroup",
-    "slug": "teamgroup",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.847Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "TeamGroup",
+    "productCount": 1,
+    "slug": "teamgroup",
+    "updatedAt": "2026-11-30T16:39:56.961Z"
   },
   {
     "id": "brand_oscoo",
-    "name": "OSCOO",
-    "slug": "oscoo",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.850Z",
-    "productCount": 2
+    "isActive": true,
+    "name": "OSCOO",
+    "productCount": 2,
+    "slug": "oscoo",
+    "updatedAt": "2026-11-30T16:39:56.963Z"
   },
   {
     "id": "brand_kingston",
-    "name": "Kingston",
-    "slug": "kingston",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.852Z",
-    "productCount": 1
+    "isActive": true,
+    "name": "Kingston",
+    "productCount": 1,
+    "slug": "kingston",
+    "updatedAt": "2026-11-30T16:39:56.979Z"
   },
   {
     "id": "brand_apc",
-    "name": "APC",
-    "slug": "apc",
-    "isActive": true,
     "createdAt": "2026-11-15T13:18:40.023Z",
-    "updatedAt": "2026-11-16T14:25:27.855Z",
-    "productCount": 5
+    "isActive": true,
+    "name": "APC",
+    "productCount": 5,
+    "slug": "apc",
+    "updatedAt": "2026-11-30T16:39:56.986Z"
   },
   {
     "id": "brand_corsair",
-    "name": "Corsair",
-    "slug": "corsair",
     "description": "Official Corsair authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Corsair",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.857Z"
+    "slug": "corsair",
+    "updatedAt": "2026-11-30T16:39:56.991Z"
   },
   {
     "id": "brand_hisense",
-    "name": "Hisense",
-    "slug": "hisense",
     "description": "Official Hisense authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Hisense",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.860Z"
+    "slug": "hisense",
+    "updatedAt": "2026-11-30T16:39:56.995Z"
   },
   {
     "id": "brand_targus",
-    "name": "Targus",
-    "slug": "targus",
     "description": "Official Targus authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Targus",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.863Z"
+    "slug": "targus",
+    "updatedAt": "2026-11-30T16:39:57.003Z"
   },
   {
     "id": "brand_tucano",
-    "name": "Tucano",
-    "slug": "tucano",
     "description": "Official Tucano authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Tucano",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.866Z"
+    "slug": "tucano",
+    "updatedAt": "2026-11-30T16:39:57.017Z"
   },
   {
     "id": "brand_orico",
-    "name": "Orico",
-    "slug": "orico",
     "description": "Official Orico authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Orico",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.868Z"
+    "slug": "orico",
+    "updatedAt": "2026-11-30T16:39:57.021Z"
   },
   {
     "id": "brand_rivacase",
-    "name": "Rivacase",
-    "slug": "rivacase",
     "description": "Official Rivacase authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Rivacase",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.871Z"
+    "slug": "rivacase",
+    "updatedAt": "2026-11-30T16:39:57.027Z"
   },
   {
     "id": "brand_verbatim",
-    "name": "Verbatim",
-    "slug": "verbatim",
     "description": "Official Verbatim authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "Verbatim",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.873Z"
+    "slug": "verbatim",
+    "updatedAt": "2026-11-30T16:39:57.034Z"
   },
   {
     "id": "brand_hyperx",
-    "name": "HyperX",
-    "slug": "hyperx",
     "description": "Official HyperX authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "HyperX",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.875Z"
+    "slug": "hyperx",
+    "updatedAt": "2026-11-30T16:39:57.039Z"
   },
   {
     "id": "brand_steelseries",
-    "name": "SteelSeries",
-    "slug": "steelseries",
     "description": "Official SteelSeries authorized hardware catalog and certified distribution.",
     "isActive": true,
+    "name": "SteelSeries",
     "productCount": 0,
-    "updatedAt": "2026-11-16T14:25:27.880Z"
+    "slug": "steelseries",
+    "updatedAt": "2026-11-30T16:39:57.043Z"
   }
 ]

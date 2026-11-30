@@ -10,46 +10,16 @@
   },
   {
     "id": "global_settings",
-    "storeName": "ComNet International L.L.C.",
-    "supportEmail": "jawad@comnet-cni.com",
-    "supportPhone": "+971 4 3938050",
-    "whatsappNumber": "97143938050",
-    "inquiryEmail": "jawad@comnet-cni.com",
+    "storeName": "NexTech Systems",
+    "supportEmail": "support@nextech.com",
+    "supportPhone": "+971 4 000 0000",
     "defaultCurrency": "AED",
     "currencySymbol": "AED",
     "taxRate": 5,
     "standardShippingFee": 0,
     "freeShippingThreshold": 500,
-    "address": "13-14 Bayat Center, Al Nahdha Street, Bur Dubai, United Arab Emirates",
+    "address": "Dubai, United Arab Emirates",
     "taxRegistrationNumber": "",
-    "isAnnouncementActive": true,
-    "notificationRotationSeconds": 5,
-    "coAdmins": [
-      {
-        "id": "user_admin_master",
-        "email": "admin@nextechsystem.com",
-        "username": "admin",
-        "name": "System Administrator",
-        "role": "ADMIN",
-        "phone": "+971 4 390 0000",
-        "passwordHash": "e85a635e8e3794da690b9b7f5fc95320:8aa7c757ceedff6a15df38041dc530f985272bc7006b033a9e9e9a99f21d953130b411fc232c33ee82f4f6e7fcf2f816ec4e3eae668dbd2c5cacff700ce59d6e",
-        "isActive": true,
-        "createdAt": "2026-10-28T08:25:47.837Z"
-      }
-    ],
-    "headerNotifications": [
-      {
-        "id": "notif_default_1",
-        "prefix": "GCC EXPRESS DISPATCH:",
-        "text": "Free GCC Shipping on Orders over AED 500 across UAE & Region",
-        "link": "/products",
-        "icon": "flame",
-        "isActive": true,
-        "displayDurationSeconds": 5,
-        "createdAt": "2026-11-14T19:00:00.000Z"
-      }
-    ],
-    "isLandingDiscountBannerActive": false,
-    "featuredLandingCouponCode": "TECH10"
+    "isAnnouncementActive": false
   }
 ]
