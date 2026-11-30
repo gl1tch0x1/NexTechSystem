@@ -293,6 +293,7 @@ export class AnalyticsService {
       .map(p => ({
         id: p.id,
         name: p.name,
+        sku: p.sku,
         price: p.salePrice || p.price,
         unitsSold: productSalesMap[p.id]?.unitsSold || 0,
         revenue: productSalesMap[p.id]?.revenue || 0,

@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { PurchaseOrderDocumentModal } from '@/components/admin/PurchaseOrderDocumentModal';
 import { VERIFIED_SUPPLIERS, NEXTECH_BUYER_DETAILS } from '@/lib/suppliers-data';
+import { SupplierCompanyDetails } from '@/types';
 import { getSecureRandomInt } from '@/lib/utils';
 import {
   AreaChart,
@@ -88,21 +89,34 @@ export default function AdminDashboardPage() {
   // Selected Supplier & Document Modal States
   const [selectedPoForDoc, setSelectedPoForDoc] = useState<any | null>(null);
   const [isPoDocModalOpen, setIsPoDocModalOpen] = useState(false);
-  const [selectedSupplierId, setSelectedSupplierId] = useState('supp_asus');
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
   const [isEditingSupplierDetails, setIsEditingSupplierDetails] = useState(false);
-  const [customSupplierDetails, setCustomSupplierDetails] = useState({ ...VERIFIED_SUPPLIERS[0].details });
+  const [customSupplierDetails, setCustomSupplierDetails] = useState<SupplierCompanyDetails>({
+    legalName: '',
+    tradeLicenseNumber: '',
+    taxRegistrationNumber: '',
+    country: '',
+    city: '',
+    addressLine: '',
+    contactPerson: '',
+    contactEmail: '',
+    contactPhone: '',
+    paymentTerms: '',
+    incoterms: '',
+    vendorCode: '',
+  });
 
   // Supplier Restock PO Form State with Complete Corporate Specifications
   const [restockForm, setRestockForm] = useState({
-    supplierName: VERIFIED_SUPPLIERS[0].displayName,
+    supplierName: '',
     targetHub: 'DXB-01 (JAFZA Mega-Hub)',
-    sku: VERIFIED_SUPPLIERS[0].supportedSkus[0].sku,
-    productName: VERIFIED_SUPPLIERS[0].supportedSkus[0].name,
+    sku: '',
+    productName: '',
     quantity: 10,
-    unitCost: VERIFIED_SUPPLIERS[0].supportedSkus[0].standardCost,
-    estimatedCost: VERIFIED_SUPPLIERS[0].supportedSkus[0].standardCost * 10,
-    paymentTerms: VERIFIED_SUPPLIERS[0].details.paymentTerms || 'Net 30 Days Commercial Wire',
-    deliveryTerms: VERIFIED_SUPPLIERS[0].details.incoterms || 'DDP - JAFZA Mega-Hub',
+    unitCost: 0,
+    estimatedCost: 0,
+    paymentTerms: 'Net 30 Days Commercial Wire',
+    deliveryTerms: 'DDP - JAFZA Mega-Hub',
     freightCarrier: 'DHL Global Freight Logistics',
     expectedDeliveryDate: 'Tomorrow, 10:00 AM',
     notes: 'OEM factory sealed units with intact anti-static packaging and manufacturer warranty coverage.',
@@ -349,7 +363,7 @@ export default function AdminDashboardPage() {
         totalEstimatedCost: Number(restockForm.estimatedCost),
         status: 'PENDING_SUPPLIER',
         currency: 'AED',
-        estimatedArrival: restockForm.expectedDeliveryDate || 'In 2 Days',
+        estimatedArrival: restockForm.expectedDeliveryDate || 'TBD',
         paymentTerms: restockForm.paymentTerms,
         deliveryTerms: restockForm.deliveryTerms,
         freightCarrier: restockForm.freightCarrier,
@@ -527,7 +541,7 @@ export default function AdminDashboardPage() {
             Admin Dashboard
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-3xl leading-relaxed">
-            Integrated B2B lead-to-cash pipeline, working capital aging, multi-hub warehouse inventory valuation, supplier replenishment, and authoritative UAE FTA tax e-bill ledgers.
+            Integrated B2B lead-to-cash pipeline, working capital aging, warehouse inventory valuation, supplier replenishment, and authoritative UAE FTA tax e-bill ledgers.
           </p>
         </div>
 
@@ -696,7 +710,7 @@ export default function AdminDashboardPage() {
           <div>
             <div className="flex items-center justify-between pb-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-mono">
-                MULTI-HUB INVENTORY VALUATION
+                INVENTORY ASSET VALUATION
               </span>
               <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40 flex items-center justify-center">
                 <Boxes className="w-3.5 h-3.5" />
@@ -723,7 +737,7 @@ export default function AdminDashboardPage() {
           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-500 font-mono">
             <span>Safety Stock</span>
             <span className={lowStockCount > 0 ? 'text-amber-500 font-bold' : 'text-emerald-500 font-bold'}>
-              {lowStockCount > 0 ? `${lowStockCount} Below Buffer` : 'All Hubs Optimal'}
+              {lowStockCount > 0 ? `${lowStockCount} Below Buffer` : 'All Stock Optimal'}
             </span>
           </div>
         </motion.div>
@@ -818,9 +832,19 @@ export default function AdminDashboardPage() {
       {/* ========================================================================= */}
       {/* SECTION 3: STRATEGIC B2B CRM COMMAND HUB (LEAD-TO-CASH & CORPORATE ACCOUNTS) */}
       {/* ========================================================================= */}
-      <div className="space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="space-y-6"
+      >
         {/* Deal Pipeline Funnel Stage Matrix */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5">
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          transition={{ duration: 0.2 }}
+          className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/70">
             <div>
               <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-wider mb-0.5">
@@ -862,45 +886,75 @@ export default function AdminDashboardPage() {
 
             return (
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0 }}
+                  whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
+                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60"
+                >
                   <div className="text-[10px] font-bold text-slate-400 font-mono uppercase">1. Draft Proposal</div>
                   <div className="text-xl font-black text-slate-900 dark:text-white font-mono mt-1">
                     {draftDeals.length} Deal{draftDeals.length === 1 ? '' : 's'}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">{formatPrice(draftDealsValue)}</div>
-                </div>
+                </motion.div>
 
-                <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.1 }}
+                  whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
+                  className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40"
+                >
                   <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400 font-mono uppercase">2. Under RFQ Review</div>
                   <div className="text-xl font-black text-blue-700 dark:text-blue-300 font-mono mt-1">
                     {pendingDeals.length} Deal{pendingDeals.length === 1 ? '' : 's'}
                   </div>
                   <div className="text-[11px] text-blue-600/80 dark:text-blue-400/80 mt-0.5 font-mono">{formatPrice(pendingDealsValue)}</div>
-                </div>
+                </motion.div>
 
-                <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.2 }}
+                  whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
+                  className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40"
+                >
                   <div className="text-[10px] font-bold text-blue-600 dark:text-cyan-400 font-mono uppercase">3. Commercial Approved</div>
                   <div className="text-xl font-black text-blue-700 dark:text-cyan-300 font-mono mt-1">
                     {approvedDeals.length} Deal{approvedDeals.length === 1 ? '' : 's'}
                   </div>
                   <div className="text-[11px] text-blue-600/80 dark:text-cyan-400/80 mt-0.5 font-mono">{formatPrice(approvedDealsValue)}</div>
-                </div>
+                </motion.div>
 
-                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.3 }}
+                  whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
+                  className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40"
+                >
                   <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 font-mono uppercase">4. Converted to Order</div>
                   <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 font-mono mt-1">
                     {convertedDeals.length} Converted
                   </div>
                   <div className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5 font-mono">{formatPrice(convertedDealsValue)}</div>
-                </div>
+                </motion.div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.4 }}
+                  whileHover={{ scale: 1.05, transition: { duration: 0.2 } }}
+                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60"
+                >
                   <div className="text-[10px] font-bold text-slate-400 font-mono uppercase">5. Pipeline Total</div>
                   <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1 truncate">
                     {formatPrice(totalPipelineValue)}
                   </div>
                   <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-bold">{winRate}% Win Rate</div>
-                </div>
+                </motion.div>
               </div>
             );
           })()}
@@ -926,8 +980,14 @@ export default function AdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {dealsList.length > 0 ? (
-                  dealsList.map(deal => (
-                    <tr key={deal.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                  dealsList.map((deal, index) => (
+                    <motion.tr
+                      key={deal.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
                       <td className="py-3 font-mono font-bold text-blue-600 dark:text-blue-400 text-xs">
                         {deal.quoteNumber}
                       </td>
@@ -1003,22 +1063,42 @@ export default function AdminDashboardPage() {
                           )}
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-xs text-slate-400 font-mono">
-                      No active enterprise quotations or B2B deals recorded.
+                    <td colSpan={8} className="py-12">
+                      <div className="flex flex-col items-center justify-center text-center space-y-3">
+                        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                          <Briefcase className="w-6 h-6 text-slate-400" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">No active quotations</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Create your first B2B quote to track enterprise deals</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsQuoteModalOpen(true)}
+                          className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center gap-2 transition-all shadow-xs"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Create Quote</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
 
         {/* Enterprise Partner Network & Reseller Profiles */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4">
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          transition={{ duration: 0.2 }}
+          className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/70">
             <div>
               <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-0.5">
@@ -1041,8 +1121,15 @@ export default function AdminDashboardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {corporateAccounts.length > 0 ? (
-              corporateAccounts.map(account => (
-                <div key={account.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 space-y-3">
+              corporateAccounts.map((account, index) => (
+                <motion.div
+                  key={account.id}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.08 }}
+                  whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
+                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 space-y-3"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="font-bold text-xs text-slate-900 dark:text-white truncate" title={account.company}>
@@ -1078,23 +1165,48 @@ export default function AdminDashboardPage() {
                       View Portal
                     </Link>
                   </div>
-                </div>
+                </motion.div>
               ))
             ) : (
-              <div className="col-span-full py-8 text-center text-xs text-slate-400 font-mono">
-                No registered enterprise reseller accounts found.
+              <div className="col-span-full py-12">
+                <div className="flex flex-col items-center justify-center text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <Building2 className="w-6 h-6 text-slate-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">No reseller accounts</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Add enterprise partners to expand your distribution network</p>
+                  </div>
+                  <Link
+                    href="/admin/resellers"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-2 transition-all shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Reseller</span>
+                  </Link>
+                </div>
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* ========================================================================= */}
       {/* SECTION 4: ENTERPRISE ERP SUPPLY CHAIN, MULTI-HUB WAREHOUSES & PROCUREMENT */}
       {/* ========================================================================= */}
-      <div className="space-y-6">
-        {/* Multi-Hub Fulfillment Centers */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.5, ease: 'easeOut', delay: 0.1 }}
+        className="space-y-6"
+      >
+        {/* Fulfillment Centers */}
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          transition={{ duration: 0.2 }}
+          className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/70">
             <div>
               <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-0.5">
@@ -1102,7 +1214,7 @@ export default function AdminDashboardPage() {
                 <span>ERP Supply Chain & Warehouse Network</span>
               </div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                Tri-Hub Physical Fulfillment & Inventory Staging Network
+                Bonded Fulfillment & Inventory Staging Network
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Live asset valuation, storage density, and bonded customs gateways across Dubai & Abu Dhabi.
@@ -1123,8 +1235,15 @@ export default function AdminDashboardPage() {
           {/* Warehouse Hub Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(metrics?.erpOperations?.warehouseHubs && metrics.erpOperations.warehouseHubs.length > 0) ? (
-              metrics.erpOperations.warehouseHubs.map((hub: any) => (
-                <div key={hub.code} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 space-y-3">
+              metrics.erpOperations.warehouseHubs.map((hub: any, index: number) => (
+                <motion.div
+                  key={hub.code}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.1 }}
+                  whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
+                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 space-y-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
                       {hub.code}
@@ -1157,7 +1276,7 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))
             ) : (
               <div className="col-span-full py-8 text-center text-xs text-slate-400 font-mono">
@@ -1200,8 +1319,14 @@ export default function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                   {purchaseOrdersList.length > 0 ? (
-                    purchaseOrdersList.map(po => (
-                      <tr key={po.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    purchaseOrdersList.map((po, index) => (
+                      <motion.tr
+                        key={po.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.3, delay: index * 0.05 }}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      >
                         <td className="py-3 font-mono font-bold text-slate-900 dark:text-white text-xs">
                           {po.poNumber}
                         </td>
@@ -1257,12 +1382,28 @@ export default function AdminDashboardPage() {
                             )}
                           </div>
                         </td>
-                      </tr>
+                      </motion.tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-xs text-slate-400 font-mono">
-                        No supplier purchase orders recorded yet.
+                      <td colSpan={6} className="py-12">
+                        <div className="flex flex-col items-center justify-center text-center space-y-3">
+                          <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <Truck className="w-6 h-6 text-slate-400" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">No purchase orders</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Issue POs to suppliers for inventory replenishment</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsRestockModalOpen(true)}
+                            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center gap-2 transition-all shadow-xs"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>Issue PO</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -1270,13 +1411,19 @@ export default function AdminDashboardPage() {
               </table>
             </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* ========================================================================= */}
       {/* SECTION 5: LIVE SALES VELOCITY, ORDER FULFILLMENT & TAX E-BILLS */}
       {/* ========================================================================= */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.5, ease: 'easeOut', delay: 0.2 }}
+        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-5"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/70">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1367,12 +1514,22 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Grid: Top Hardware Products & Recent Sales Orders Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.5, ease: 'easeOut', delay: 0.3 }}
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+      >
         {/* Top Hardware SKUs */}
-        <div className="lg:col-span-1 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4">
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          transition={{ duration: 0.2 }}
+          className="lg:col-span-1 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4"
+        >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/70">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-amber-500" />
@@ -1386,28 +1543,39 @@ export default function AdminDashboardPage() {
           <div className="space-y-3">
             {topProducts.length > 0 ? (
               topProducts.slice(0, 5).map((prod: any, idx: number) => (
-                <div key={prod.id || idx} className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <motion.div
+                  key={prod.id || idx}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.3, delay: idx * 0.1 }}
+                  whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
+                  className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                >
                   <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                     #{idx + 1}
                   </div>
                   <div className="min-w-0 flex-1">
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{prod.name}</h4>
-                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">{prod.sku || 'SKU-PENDING'}</p>
+                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">{prod.sku || '—'}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-xs font-black font-mono text-slate-900 dark:text-white">{formatPrice(prod.price)}</div>
                     <span className="text-[10px] text-emerald-600 font-mono font-bold">{prod.unitsSold ?? prod.salesCount ?? 0} sold</span>
                   </div>
-                </div>
+                </motion.div>
               ))
             ) : (
               <div className="py-8 text-center text-xs text-slate-400 font-mono">No product velocity data available.</div>
             )}
           </div>
-        </div>
+        </motion.div>
 
         {/* Live Sales Orders Stream with UAE FTA Tax E-Bills */}
-        <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4">
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          transition={{ duration: 0.2 }}
+          className="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-4"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/70">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono flex items-center gap-1.5">
@@ -1457,8 +1625,14 @@ export default function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {displayedOrders.slice(0, 6).map((ord: any) => (
-                  <tr key={ord.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                {displayedOrders.slice(0, 6).map((ord: any, index: number) => (
+                  <motion.tr
+                    key={ord.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.08 }}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                  >
                     <td className="py-3 font-mono font-bold text-blue-600 dark:text-blue-400 text-xs">
                       {ord.orderNumber}
                     </td>
@@ -1495,13 +1669,13 @@ export default function AdminDashboardPage() {
                         <span className="text-[10px] text-slate-400 font-mono">Standard Invoice</span>
                       )}
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
 
 
@@ -1711,17 +1885,25 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <select
-                    value={selectedSupplierId}
-                    onChange={e => handleSelectSupplier(e.target.value)}
-                    className="w-full h-10 px-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  >
-                    {VERIFIED_SUPPLIERS.map(s => (
-                      <option key={s.id} value={s.id}>
-                        {s.displayName} • {s.details.legalName} ({s.vendorCode})
-                      </option>
-                    ))}
-                  </select>
+                  {VERIFIED_SUPPLIERS.length > 0 ? (
+                    <select
+                      value={selectedSupplierId}
+                      onChange={e => handleSelectSupplier(e.target.value)}
+                      className="w-full h-10 px-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select a verified supplier...</option>
+                      {VERIFIED_SUPPLIERS.map(s => (
+                        <option key={s.id} value={s.id}>
+                          {s.displayName} • {s.details.legalName} ({s.vendorCode})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="w-full h-10 px-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center">
+                      <AlertTriangle className="w-3.5 h-3.5 mr-2" />
+                      <span>No verified suppliers registered. Add suppliers via database or admin settings.</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* VERIFIED SUPPLIER COMPANY DOSSIER CARD */}
@@ -1750,12 +1932,12 @@ export default function AdminDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 font-mono text-[11px]">
                     <div className="flex items-center justify-between py-0.5 border-b border-blue-100 dark:border-blue-900/20">
                       <span className="text-slate-500">Tax Reg. Number (TRN):</span>
-                      <strong className="text-slate-900 dark:text-white">{customSupplierDetails.taxRegistrationNumber || '100293847100003'}</strong>
+                      <strong className="text-slate-900 dark:text-white">{customSupplierDetails.taxRegistrationNumber || '—'}</strong>
                     </div>
 
                     <div className="flex items-center justify-between py-0.5 border-b border-blue-100 dark:border-blue-900/20">
                       <span className="text-slate-500">Trade License (CR):</span>
-                      <strong className="text-slate-900 dark:text-white">{customSupplierDetails.tradeLicenseNumber || 'JAFZA-TL-10492'}</strong>
+                      <strong className="text-slate-900 dark:text-white">{customSupplierDetails.tradeLicenseNumber || '—'}</strong>
                     </div>
 
                     <div className="flex items-center justify-between py-0.5 border-b border-blue-100 dark:border-blue-900/20">
