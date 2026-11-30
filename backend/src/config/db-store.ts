@@ -9,7 +9,7 @@ import { DbSnapshot } from '../types/index.js';
 class AsyncLock {
   private queue: Promise<void> = Promise.resolve();
 
-  async acquire<T>(fn: () => Promise<T>): Promise<T> {
+  async acquire<T>(fn: () => Promise<T>, timeoutMs = 30000): Promise<T> {
     let release: () => void;
     const nextLock = new Promise<void>((resolve) => {
       release = resolve;
@@ -20,7 +20,12 @@ class AsyncLock {
 
     await currentLock;
     try {
-      return await fn();
+      return await Promise.race([
+        fn(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`Database operation timed out after ${timeoutMs}ms`)), timeoutMs)
+        ),
+      ]);
     } finally {
       release!();
     }
