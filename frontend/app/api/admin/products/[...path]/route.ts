@@ -57,7 +57,6 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const cleanSubpath = path.map(segment => encodeURIComponent(segment)).join('/');
   const upstreamPath = `/admin/products/${cleanSubpath}`;
-  const isApproval = path.length >= 2 && path[1] === 'approval';
   const productId = path[0];
 
   try {
@@ -90,43 +89,19 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       } catch {}
     }
 
-    // Upstream responded with an error - propagate it instead of masking as success.
-    if (upstreamRes.status !== 503) {
-      return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
-    }
-  } catch {}
-
-  // Upstream unreachable: fall back to local catalog sync for resilience.
-  let updatedProduct: any = null;
-  if (productId && body) {
-    const updates = isApproval
-      ? {
-          approvalStatus: (body.status || body.approvalStatus || 'REJECTED') as any,
-          status: (body.status || body.approvalStatus || 'REJECTED') as any,
-          rejectionReason: body.rejectionReason,
-          isActive: (body.status || body.approvalStatus) === 'APPROVED',
-        }
-      : body;
-    updatedProduct = updateCatalogProduct(productId, updates, { persist: false });
+    return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
+  } catch {
+    return Response.json(
+      {
+        success: false,
+        error: {
+          code: 'BACKEND_SERVICE_UNAVAILABLE',
+          message: 'The product could not be saved because the product service is unavailable. Please try again.',
+        },
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   }
-
-  try {
-    revalidatePath('/products');
-    revalidatePath('/');
-    revalidatePath(`/products/${productId}`);
-    if (body?.slug) revalidatePath(`/products/${body.slug}`);
-    if (updatedProduct?.slug) revalidatePath(`/products/${updatedProduct.slug}`);
-  } catch {}
-
-  const finalProd = updatedProduct || (productId ? getCatalogProductBySlug(productId) : null);
-  return Response.json(
-    {
-      success: true,
-      data: finalProd || body || { id: productId },
-      source: 'authoritative_catalog_sync',
-    },
-    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
-  );
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
@@ -171,42 +146,19 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       } catch {}
     }
 
-    if (upstreamRes.status !== 503) {
-      return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
-    }
-  } catch {}
-
-  // Upstream unreachable: fall back to local catalog sync for resilience.
-  // Memory-only update; backend is the source of truth and will sync its own store.
-  let updatedProduct: any = null;
-  if (productId && body) {
-    updatedProduct = updateCatalogProduct(productId, body, { persist: false });
-  }
-
-  try {
-    revalidatePath('/products');
-    revalidatePath('/');
-    revalidatePath(`/products/${productId}`);
-    if (body?.slug) revalidatePath(`/products/${body.slug}`);
-    if (updatedProduct?.slug) revalidatePath(`/products/${updatedProduct.slug}`);
-  } catch {}
-
-  const finalProd = updatedProduct || (productId ? getCatalogProductBySlug(productId) : null);
-  if (finalProd) {
+    return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
+  } catch {
     return Response.json(
       {
-        success: true,
-        data: finalProd,
-        source: 'authoritative_catalog_sync',
+        success: false,
+        error: {
+          code: 'BACKEND_SERVICE_UNAVAILABLE',
+          message: 'The product could not be saved because the product service is unavailable. Please try again.',
+        },
       },
-      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+      { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
     );
   }
-
-  return Response.json(
-    { success: true, data: body || { id: productId } },
-    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
-  );
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
@@ -242,25 +194,19 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
     }
 
-    if (upstreamRes.status !== 503) {
-      return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
-    }
-  } catch {}
-
-  // Upstream unreachable: fall back to local catalog sync for resilience.
-  // Memory-only update; backend is the source of truth and will sync its own store.
-  if (body) {
-    updateCatalogProduct(body.id || body.slug || path[0] || '', body, { persist: false });
+    return new Response(responseBody, { status: upstreamRes.status, headers: responseHeaders });
+  } catch {
+    return Response.json(
+      {
+        success: false,
+        error: {
+          code: 'BACKEND_SERVICE_UNAVAILABLE',
+          message: 'The product could not be saved because the product service is unavailable. Please try again.',
+        },
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   }
-  try {
-    revalidatePath('/products');
-    revalidatePath('/');
-  } catch {}
-
-  return Response.json(
-    { success: true, data: body || {} },
-    { status: 201, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
-  );
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {

@@ -460,7 +460,8 @@ export async function proxyToBackend(
   }
   const cleanPath = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
   
-  // Server-side allowlist of protected path prefixes that require authentication.
+  // Server-side allowlist of protected route prefixes. Upload reads are public;
+  // mutating upload requests are authenticated separately below.
   // This is a fixed constant, not derived from user input, to prevent
   // user-controlled bypass of security checks (CWE-807, CWE-290).
   const PROTECTED_PATH_PREFIXES = [
@@ -475,7 +476,8 @@ export async function proxyToBackend(
   );
   const isProtectedUpload = isProtectedPath && cleanPath.startsWith('/upload') &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
-  const requiresAuth = isProtectedPath || isProtectedUpload;
+  const isProtectedAdminPath = cleanPath === '/admin' || cleanPath.startsWith('/admin/');
+  const requiresAuth = isProtectedAdminPath || isProtectedUpload;
   const target = `${getBackendApiUrl()}/api${cleanPath}${request.nextUrl.search || ''}`;
   const headers = new Headers();
   for (const name of ['authorization', 'cookie', 'content-type', 'origin', 'referer', 'x-csrf-token', 'accept']) {
@@ -493,7 +495,7 @@ export async function proxyToBackend(
     headers.set('content-type', 'application/json');
   }
 
-  // Public admin and upload proxies must always carry the caller's own signed token.
+  // Protected proxies must carry the caller's own signed token.
   const authorization = headers.get('authorization');
   const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   const token = bearerToken || request.cookies.get('auth_token')?.value;

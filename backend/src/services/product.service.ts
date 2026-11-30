@@ -893,8 +893,8 @@ export class ProductService {
     }
 
     const primaryImg =
-      (updates.images && updates.images.length > 0 && updates.images[0]) ||
       updates.primaryImage ||
+      (updates.images && updates.images.length > 0 && updates.images[0]) ||
       updates.thumbnail ||
       (updates as any).image;
     if (primaryImg) {

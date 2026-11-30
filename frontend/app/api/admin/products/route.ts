@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const upstreamRes = await proxyToBackend(request, '/admin/products');
     if (upstreamRes.ok) {
       const data = await upstreamRes.json();
-      if (data && data.success && Array.isArray(data.data) && data.data.length >= 10) {
+      if (data && data.success && Array.isArray(data.data) && (data.data.length > 0 || data.meta?.total !== undefined)) {
         return Response.json(data, {
           headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
         });
@@ -89,19 +89,15 @@ export async function POST(request: NextRequest) {
     }
   } catch {}
 
-  // Upstream unreachable: fall back to local catalog sync for resilience.
-// Memory-only update; backend is the source of truth and will sync its own store.
-  if (body) {
-    updateCatalogProduct(body.id || body.slug || '', body, { persist: false });
-  }
-  try {
-    revalidatePath('/products');
-    revalidatePath('/');
-  } catch {}
-
   return Response.json(
-    { success: true, data: body || {} },
-    { status: 201, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    {
+      success: false,
+      error: {
+        code: 'BACKEND_SERVICE_UNAVAILABLE',
+        message: 'The product could not be saved because the product service is unavailable. Please try again.',
+      },
+    },
+    { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
   );
 }
 

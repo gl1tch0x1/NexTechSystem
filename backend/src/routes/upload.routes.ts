@@ -187,11 +187,6 @@ async function handleFileUpload(req: any, res: any) {
           return;
         }
         replaceIndex = existingAssets.findIndex((asset: any) => String(asset.id || asset.assetId || '') === replaceAssetId);
-        if (replaceIndex < 0) {
-          await deleteGridFsAsset(stored.assetId);
-          res.status(404).json({ success: false, error: { message: 'The asset to replace is not associated with this product.' } });
-          return;
-        }
         oldAssetUrl = `/api/upload/${replaceAssetId}`;
       }
       const asset = {

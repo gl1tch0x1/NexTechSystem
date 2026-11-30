@@ -845,7 +845,10 @@ export function AdminProductModal({
   // Save Handler
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token) {
+      setFormError('Your admin session has expired. Sign in again before saving this product.');
+      return;
+    }
     setIsSubmitting(true);
     setFormError('');
 

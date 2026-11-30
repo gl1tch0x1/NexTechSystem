@@ -1309,16 +1309,28 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
   // Multi-Asset Gallery Handlers
   const uploadSingleFile = async (file: File, replaceAssetId?: string): Promise<string | null> => {
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
-    if (!validTypes.includes(file.type.toLowerCase())) {
-      setImageUrlError('Please select a valid image file (PNG, JPG, WEBP, or GIF).');
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const validExts = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+    if (!validTypes.includes(file.type.toLowerCase()) && !validExts.includes(ext)) {
+      const msg = 'Please select a valid image file (PNG, JPG, WEBP, or GIF).';
+      setImageUrlError(msg);
+      setImageActionNotice({ type: 'error', message: msg });
       return null;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setImageUrlError(`"${file.name}" exceeds the 5 MB limit.`);
+      const msg = `"${file.name}" exceeds the 5 MB limit.`;
+      setImageUrlError(msg);
+      setImageActionNotice({ type: 'error', message: msg });
       return null;
     }
 
     const optimizedFile = await convertImageFileToWebP(file);
+    if (optimizedFile.size > 4.5 * 1024 * 1024) {
+      const msg = `"${file.name}" is still too large after optimization (${(optimizedFile.size / (1024 * 1024)).toFixed(1)} MB). Maximum upload size is 4.5 MB.`;
+      setImageUrlError(msg);
+      setImageActionNotice({ type: 'error', message: msg });
+      return null;
+    }
     const uploadFormData = new FormData();
     uploadFormData.append('file', optimizedFile);
 
@@ -1335,7 +1347,7 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
 
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.url) {
-      const message = data?.error?.message || data?.message || 'Image upload failed. Please try again.';
+      const message = data?.error?.message || data?.message || `Image upload failed (${res.status}). Please try again.`;
       throw new Error(message);
     }
     return String(data.url);
@@ -1350,6 +1362,7 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
     setImageActionNotice(null);
 
     const uploaded: string[] = [];
+    let lastError = '';
     try {
       for (let i = 0; i < list.length; i += 1) {
         const file = list[i];
@@ -1361,7 +1374,9 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
           const url = await uploadSingleFile(file, primaryGridFsMatch?.[1]);
           if (url) uploaded.push(url);
         } catch (err: any) {
-          setImageUrlError(err?.message || `Failed to upload "${file.name}".`);
+          lastError = err?.message || `Failed to upload "${file.name}".`;
+          setImageUrlError(lastError);
+          setImageActionNotice({ type: 'error', message: lastError });
         }
       }
 
@@ -1387,14 +1402,17 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
         setFormData(prev => ({
           ...prev,
           primaryImage: nextPrimary,
+          thumbnail: nextPrimary || (prev as any).thumbnail,
           image: nextPrimary || (prev as any).image,
           images: nextImages,
         }));
         setFailedPreviewUrl(null);
-        if (nextPrimary || nextImages.length > 0) {
-          await persistImageFields(nextPrimary, nextImages);
+        const saved = (nextPrimary || nextImages.length > 0)
+          ? await persistImageFields(nextPrimary, nextImages)
+          : true;
+        if (saved && !lastError) {
+          setImageActionNotice({ type: 'success', message: `${uploaded.length} image${uploaded.length > 1 ? 's' : ''} uploaded${mode === 'edit' ? ' and saved' : ''}.` });
         }
-        setImageActionNotice({ type: 'success', message: `${uploaded.length} image${uploaded.length > 1 ? 's' : ''} uploaded${mode === 'edit' ? ' and saved' : ''}.` });
       }
     } finally {
       setIsUploading(false);
@@ -1423,10 +1441,10 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
     }
   };
 
-  async function persistImageFields(nextPrimary: string, nextImages: string[]) {
-    if (mode !== 'edit') return;
+  async function persistImageFields(nextPrimary: string, nextImages: string[]): Promise<boolean> {
+    if (mode !== 'edit') return true;
     const targetId = canonicalId || productId;
-    if (!targetId) return;
+    if (!targetId) return false;
     const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null);
     const payload = {
       primaryImage: nextPrimary || '',
@@ -1434,11 +1452,16 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
       image: nextPrimary || '',
       images: nextImages,
     };
+    const endpoint = portal === 'reseller'
+      ? `/reseller/products/${targetId}`
+      : `/admin/products/${targetId}`;
     try {
-      await ApiClient.put(`/admin/products/${targetId}`, payload, effectiveToken ? { token: effectiveToken } : {});
+      await ApiClient.put(endpoint, payload, effectiveToken ? { token: effectiveToken } : {});
       setImageActionNotice({ type: 'success', message: 'Gallery changes saved.' });
+      return true;
     } catch (err: any) {
       setImageActionNotice({ type: 'error', message: err?.message || 'Failed to save gallery changes.' });
+      return false;
     }
   }
 
@@ -2313,8 +2336,17 @@ export function ProductEditorPage({ mode, productId, portal = 'admin', resellerC
                             <button
                               type="button"
                               onClick={() => {
-                                setFormData(prev => ({ ...prev, primaryImage: '' }));
+                                const remaining = formData.images.filter(img => img !== formData.primaryImage && !isPlaceholderImageUrl(img));
+                                const nextPrimary = remaining[0] || '';
+                                setFormData(prev => ({
+                                  ...prev,
+                                  primaryImage: nextPrimary,
+                                  thumbnail: nextPrimary,
+                                  image: nextPrimary,
+                                  images: remaining,
+                                }));
                                 setFailedPreviewUrl(null);
+                                void persistImageFields(nextPrimary, remaining);
                               }}
                               className="text-[10px] text-rose-500 hover:text-rose-700 font-bold px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50"
                             >

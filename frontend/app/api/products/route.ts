@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
       const cloned = upstreamRes.clone();
       try {
         const json = await cloned.json();
-        // If upstream backend returned comprehensive catalog data (>= 20 items), serve it directly
-        if (json && Array.isArray(json.data) && (json.data.length >= 20 || (json.meta?.total !== undefined && json.meta.total >= 20))) {
+        // Serve authoritative MongoDB backend response whenever it succeeds (including filtered queries with < 20 matches)
+        if (json && json.success && Array.isArray(json.data) && (json.data.length > 0 || (json.meta?.total !== undefined && json.meta.total >= 0))) {
           return Response.json(json, {
             headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' },
           });
