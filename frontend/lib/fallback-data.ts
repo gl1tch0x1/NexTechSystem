@@ -11,7 +11,6 @@ import {
   StoreSettings,
   HomePageContent,
   User,
-  Order,
   Reseller
 } from '@/types';
 import { DEFAULT_CATEGORIES, DEFAULT_BRANDS } from './default-taxonomy';
