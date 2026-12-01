@@ -198,9 +198,9 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
   }, [brands]);
 
   return (
-    <section className="py-6 sm:py-7 border-y border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#070B14]/90 transition-colors overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200/80 dark:border-slate-800/80">
+    <section className="py-6 sm:py-7 border-y border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#070B14] transition-colors overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 mb-4 border-b border-slate-200/80 dark:border-slate-800/80">
           <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono font-bold text-tech-blue dark:text-tech-cyan uppercase tracking-wider">
             <Award className="w-3.5 h-3.5 text-tech-blue dark:text-tech-cyan shrink-0" />
             <span>Tier-1 Authorized GCC Hardware Supply Chain</span>
@@ -224,49 +224,49 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
             </Link>
           </div>
         </div>
-      </div>
 
-      {/* Infinite Marquee Track with Edge Gradients */}
-      <div className="relative w-full overflow-hidden marquee-container">
-        {/* Left Gradient Fade Mask */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-20 sm:w-32 z-10 bg-gradient-to-r from-slate-50/90 dark:from-[#070B14] to-transparent" />
+        {/* Infinite Marquee Track aligned with application content container */}
+        <div className="relative w-full overflow-hidden marquee-container">
+          {/* Left Gradient Fade Mask */}
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 z-10 bg-gradient-to-r from-slate-50 via-slate-50/80 dark:from-[#070B14] dark:via-[#070B14]/80 to-transparent" />
 
-        {/* Right Gradient Fade Mask */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-20 sm:w-32 z-10 bg-gradient-to-l from-slate-50/90 dark:from-[#070B14] to-transparent" />
+          {/* Right Gradient Fade Mask */}
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 z-10 bg-gradient-to-l from-slate-50 via-slate-50/80 dark:from-[#070B14] dark:via-[#070B14]/80 to-transparent" />
 
-        {/* Continuous Smooth Scrolling Marquee Container */}
-        <div className="flex items-center animate-marquee gap-4 sm:gap-5 select-none py-1.5">
-          {/* Double mapped array for seamless infinite loop */}
-          {[...displayPartners, ...displayPartners].map((partner, idx) => (
-            <Link
-              key={`${partner.code}-${idx}`}
-              href={`/products?search=${encodeURIComponent(partner.search)}`}
-              className="group flex items-center gap-3.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/80 dark:hover:border-cyan-500/80 hover:shadow-lg transition-all shrink-0 select-none min-w-[260px] sm:min-w-[300px]"
-            >
-              {/* Brand Logo Box with Crisp, Prominent Proportions */}
-              <div className="h-14 sm:h-16 w-24 sm:w-28 px-2.5 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shrink-0 group-hover:scale-104 transition-transform shadow-xs">
-                <img
-                  src={partner.logo}
-                  alt={partner.name}
-                  className="max-h-10 sm:max-h-11 max-w-full object-contain filter dark:brightness-110 contrast-125"
-                  loading="lazy"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLElement).style.display = 'none';
-                  }}
-                />
-              </div>
-
-              {/* Brand Metadata */}
-              <div className="min-w-0 flex-1 flex flex-col justify-center">
-                <span className="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors truncate">
-                  {partner.search || partner.name}
-                </span>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate font-mono mt-1">
-                  {partner.role}
+          {/* Continuous Smooth Scrolling Marquee Container */}
+          <div className="flex items-center animate-marquee gap-4 sm:gap-5 pr-4 sm:pr-5 select-none py-2">
+            {/* Double mapped array for seamless infinite loop */}
+            {[...displayPartners, ...displayPartners].map((partner, idx) => (
+              <Link
+                key={`${partner.code}-${idx}`}
+                href={`/products?search=${encodeURIComponent(partner.search)}`}
+                className="group flex items-center gap-3.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/80 dark:hover:border-cyan-500/80 hover:shadow-lg transition-all shrink-0 select-none min-w-[260px] sm:min-w-[300px]"
+              >
+                {/* Brand Logo Box with Crisp, Prominent Proportions */}
+                <div className="h-14 sm:h-16 w-24 sm:w-28 px-2.5 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shrink-0 group-hover:scale-104 transition-transform shadow-xs">
+                  <img
+                    src={partner.logo}
+                    alt={partner.name}
+                    className="max-h-10 sm:max-h-11 max-w-full object-contain filter dark:brightness-110 contrast-125"
+                    loading="lazy"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                    }}
+                  />
                 </div>
-              </div>
-            </Link>
-          ))}
+
+                {/* Brand Metadata */}
+                <div className="min-w-0 flex-1 flex flex-col justify-center">
+                  <span className="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors truncate">
+                    {partner.search || partner.name}
+                  </span>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 truncate font-mono mt-1">
+                    {partner.role}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </section>
