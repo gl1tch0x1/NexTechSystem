@@ -137,39 +137,12 @@ export default function AdminAdminsPage() {
           }
         }
         const updated = Array.from(map.values());
-        try {
-          localStorage.setItem('nextech_cached_admins', JSON.stringify(updated));
-        } catch {}
         return updated;
       });
     } catch (err: any) {
       console.warn('[Admin Roster Notice]:', err.message);
       // Fallback: preserve existing cached admins or currentAdmin
-      setAdmins(prev => {
-        if (prev.length > 0) return prev;
-        try {
-          const cached = localStorage.getItem('nextech_cached_admins');
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-          }
-        } catch {}
-
-        if (currentAdmin && currentAdmin.role === 'ADMIN') {
-          return [{
-            id: currentAdmin.id || 'admin_master',
-            name: currentAdmin.name || 'Master Administrator',
-            email: currentAdmin.email || 'admin@nextechsystem.com',
-            username: currentAdmin.username || (currentAdmin.email ? currentAdmin.email.split('@')[0] : 'admin'),
-            role: 'ADMIN',
-            phone: currentAdmin.phone || '',
-            avatar: currentAdmin.avatar || '',
-            isActive: true,
-            createdAt: currentAdmin.createdAt || new Date().toISOString(),
-          }];
-        }
-        return prev;
-      });
+      setAdmins([]);
 
       // Suppress technical proxy 404 error toasts when admin is already displayed
       if (!err.message?.includes('API route not found') && !err.message?.includes('404')) {
@@ -204,18 +177,6 @@ export default function AdminAdminsPage() {
     }
   }, [currentAdmin]);
 
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem('nextech_cached_admins');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setAdmins(parsed);
-          setLoading(false);
-        }
-      }
-    } catch {}
-  }, []);
 
   useEffect(() => {
     if (token) {
@@ -316,7 +277,6 @@ export default function AdminAdminsPage() {
         setAdmins(prev => {
           const next = [...prev.filter(a => a.id !== createdAdmin.id && a.email.toLowerCase() !== createdAdmin.email.toLowerCase()), createdAdmin];
           try {
-            localStorage.setItem('nextech_cached_admins', JSON.stringify(next));
           } catch {}
           return next;
         });
@@ -347,7 +307,6 @@ export default function AdminAdminsPage() {
       setAdmins(prev => {
         const next = prev.map(a => (a.id === admin.id ? { ...a, isActive: newStatus } : a));
         try {
-          localStorage.setItem('nextech_cached_admins', JSON.stringify(next));
         } catch {}
         return next;
       });
@@ -381,7 +340,6 @@ export default function AdminAdminsPage() {
           a => a.id !== deletingAdmin.id && a.email?.toLowerCase() !== deletingAdmin.email?.toLowerCase()
         );
         try {
-          localStorage.setItem('nextech_cached_admins', JSON.stringify(next));
         } catch {}
         return next;
       });
