@@ -615,7 +615,18 @@ export class DbStore {
     }
 
     for (const colName of colNames) {
-      if (colName === 'users' || colName === 'settings') continue;
+      if (
+        colName === 'users' ||
+        colName === 'settings' ||
+        colName === 'orders' ||
+        colName === 'quotes' ||
+        colName === 'purchase_orders' ||
+        colName === 'resellers' ||
+        colName === 'wallets' ||
+        colName === 'wallet_transactions' ||
+        colName === 'audit_logs' ||
+        colName === 'ebills'
+      ) continue;
       const map = this.getCollectionMap(colName);
       const items = Array.from(map.values());
       if (items.length === 0) continue;

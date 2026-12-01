@@ -357,7 +357,7 @@ export class AnalyticsService {
       .map(o => ({
         id: o.id,
         orderNumber: o.orderNumber,
-        customerName: o.shippingAddress?.fullName || 'Client User',
+        customerName: o.shippingAddress?.fullName || 'Not provided',
         total: o.total,
         itemsCount: o.items.reduce((sum, it) => sum + it.quantity, 0),
         orderStatus: o.orderStatus,
@@ -455,7 +455,7 @@ export class AnalyticsService {
         return {
           id: r.id,
           companyName: r.displayName || r.businessName,
-          contactName: r.businessInformation?.authorizedSignatory || r.displayName || 'Authorized Signatory',
+          contactName: r.businessInformation?.authorizedSignatory || r.displayName || 'Not provided',
           tier: r.businessInformation?.businessType || 'Value-Added Reseller (VAR)',
           terms: r.businessInformation?.settlementTerms || 'Direct Settlement',
           lifetimeSpend: Math.round(lifetimeSpend * 100) / 100,
@@ -482,7 +482,9 @@ export class AnalyticsService {
       // Group purchase orders by supplier for real supplier SLAs
       const supplierMap: Record<string, { total: number; received: number; leadTimes: number[] }> = {};
       for (const po of purchaseOrders) {
-        const sName = po.supplierName || 'Verified Supplier';
+        if (!po.supplierName) continue;
+        const sName = po.supplierName.trim();
+        if (!sName) continue;
         if (!supplierMap[sName]) {
           supplierMap[sName] = { total: 0, received: 0, leadTimes: [] };
         }
@@ -506,19 +508,15 @@ export class AnalyticsService {
         };
       });
 
-      const warehouseHubs = products.length > 0
-        ? [
-            {
-              code: 'DXB-01',
-              name: 'JAFZA Freezone Mega-Hub',
-              type: 'Primary Bonded Distribution Center',
-              capacityUtilization: Math.min(100, Math.round((products.length / 50) * 100)),
-              activeSKUs: products.length,
-              valuation: Math.round(totalInvValue * 100) / 100,
-              status: 'OPTIMAL',
-            },
-          ]
-        : [];
+      const warehouseHubs: Array<{
+        code: string;
+        name: string;
+        type: string;
+        capacityUtilization: number;
+        activeSKUs: number;
+        valuation: number;
+        status: string;
+      }> = [];
 
       const erpOperations = {
         inventoryValuation: Math.round(totalInvValue * 100) / 100,

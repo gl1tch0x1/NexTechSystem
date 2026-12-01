@@ -485,31 +485,31 @@ export default function AdminPurchaseOrdersPage() {
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-[11px]">
                               <div>
                                 <span className="text-slate-400">TRN / VAT ID:</span>{' '}
-                                <strong className="text-slate-900 dark:text-white">{supp?.taxRegistrationNumber || '100293847100003'}</strong>
+                                <strong className="text-slate-900 dark:text-white">{supp?.taxRegistrationNumber || 'Not provided'}</strong>
                               </div>
                               <div>
                                 <span className="text-slate-400">Trade License (CR):</span>{' '}
-                                <strong className="text-slate-900 dark:text-white">{supp?.tradeLicenseNumber || 'JAFZA-TL-10492'}</strong>
+                                <strong className="text-slate-900 dark:text-white">{supp?.tradeLicenseNumber || 'Not provided'}</strong>
                               </div>
                               <div>
                                 <span className="text-slate-400">Commercial Contact:</span>{' '}
-                                <strong className="text-slate-900 dark:text-white">{supp?.contactPerson || 'Key Accounts Team'}</strong>
+                                <strong className="text-slate-900 dark:text-white">{supp?.contactPerson || 'Not provided'}</strong>
                               </div>
                               <div>
                                 <span className="text-slate-400">Official Email:</span>{' '}
-                                <strong className="text-blue-600 dark:text-blue-400">{supp?.contactEmail || 'orders@channel.com'}</strong>
+                                <strong className="text-blue-600 dark:text-blue-400">{supp?.contactEmail || 'Not provided'}</strong>
                               </div>
                               <div>
                                 <span className="text-slate-400">Direct Hotline:</span>{' '}
-                                <strong className="text-slate-900 dark:text-white">{supp?.contactPhone || '+971 4 881 7400'}</strong>
+                                <strong className="text-slate-900 dark:text-white">{supp?.contactPhone || 'Not provided'}</strong>
                               </div>
                               <div>
                                 <span className="text-slate-400">Payment Terms:</span>{' '}
-                                <strong className="text-slate-900 dark:text-white">{po.paymentTerms || supp?.paymentTerms || 'Net 30 Days Commercial'}</strong>
+                                <strong className="text-slate-900 dark:text-white">{po.paymentTerms || supp?.paymentTerms || 'Not provided'}</strong>
                               </div>
                               <div className="sm:col-span-3 pt-1 border-t border-blue-100 dark:border-blue-900/20 text-[10px]">
                                 <span className="text-slate-400">Corporate HQ:</span>{' '}
-                                <span className="text-slate-700 dark:text-slate-300 font-medium">{supp?.addressLine || 'JAFZA South Zone, Dubai, United Arab Emirates'}</span>
+                                <span className="text-slate-700 dark:text-slate-300 font-medium">{supp?.addressLine || 'Not provided'}</span>
                               </div>
                             </div>
                           </div>

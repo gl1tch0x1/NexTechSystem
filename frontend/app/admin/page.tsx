@@ -753,7 +753,7 @@ export default function AdminDashboardPage() {
 
           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-500 font-mono">
             <span>Supplier Terms</span>
-            <span className="text-slate-700 dark:text-slate-300 font-bold">Net-30 Standard</span>
+            <span className="text-slate-700 dark:text-slate-300 font-bold">Configured at Order Level</span>
           </div>
         </motion.div>
       </motion.div>
