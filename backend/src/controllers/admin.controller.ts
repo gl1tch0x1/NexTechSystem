@@ -1645,6 +1645,7 @@ export class AdminController {
 
   // 17. Administrator Account Management (Strictly ADMIN only)
   async getAdmins(_req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store');
     const allUsers = await userRepository.find();
     const admins = allUsers.filter(u => u.role === 'ADMIN');
     const safeAdmins = admins.map(a => sanitizeUser(a));

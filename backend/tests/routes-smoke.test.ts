@@ -293,6 +293,7 @@ test('every declared backend route: anonymous dispatch and authenticated GET smo
           assert.ok(!text.includes('API route not found:'), 'authenticated route did not dispatch');
           if (route.path === '/api/admin/admins') {
             assert.equal(authorized.status, 200, text.slice(0, 220));
+            assert.equal(authorized.headers.get('cache-control'), 'no-store');
             const payload = JSON.parse(text);
             assert.ok(Array.isArray(payload.data), 'administrator roster is an array');
             assert.ok(
