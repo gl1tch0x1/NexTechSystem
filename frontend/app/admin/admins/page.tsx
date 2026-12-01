@@ -293,8 +293,6 @@ export default function AdminAdminsPage() {
       if (createdAdmin && (createdAdmin.id || createdAdmin.email)) {
         setAdmins(prev => {
           const next = [...prev.filter(a => a.id !== createdAdmin.id && a.email.toLowerCase() !== createdAdmin.email.toLowerCase()), createdAdmin];
-          try {
-          } catch {}
           return next;
         });
       }
@@ -323,8 +321,6 @@ export default function AdminAdminsPage() {
       });
       setAdmins(prev => {
         const next = prev.map(a => (a.id === admin.id ? { ...a, isActive: newStatus } : a));
-        try {
-        } catch {}
         return next;
       });
     } catch (err: any) {
@@ -356,8 +352,6 @@ export default function AdminAdminsPage() {
         const next = prev.filter(
           a => a.id !== deletingAdmin.id && a.email?.toLowerCase() !== deletingAdmin.email?.toLowerCase()
         );
-        try {
-        } catch {}
         return next;
       });
       setDeletingAdmin(null);
@@ -618,6 +612,7 @@ export default function AdminAdminsPage() {
                       disabled={isSelf}
                       onClick={() => setDeletingAdmin(admin)}
                       title={isSelf ? 'Cannot delete your own account' : 'Remove Administrator'}
+                      aria-label={isSelf ? 'Cannot delete your own account' : 'Remove Administrator'}
                       className={`p-1.5 rounded-lg transition-colors ${
                         isSelf
                           ? 'opacity-30 cursor-not-allowed text-slate-400'
@@ -636,7 +631,7 @@ export default function AdminAdminsPage() {
 
       {/* Add New Administrator Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
+        <div role="dialog" aria-modal="true" aria-labelledby="create-admin-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
           <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-7 space-y-5 animate-scaleUp">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -645,7 +640,7 @@ export default function AdminAdminsPage() {
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">Create New Administrator</h2>
+                  <h2 id="create-admin-title" className="text-base font-bold text-slate-900 dark:text-white">Create New Administrator</h2>
                   <p className="text-xs text-slate-400">Co-administrators receive identical roles and system permissions.</p>
                 </div>
               </div>
@@ -892,14 +887,14 @@ export default function AdminAdminsPage() {
 
       {/* Delete Confirmation Modal */}
       {deletingAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="delete-admin-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 space-y-4 animate-scaleUp">
             <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center text-rose-500">
               <Trash2 className="w-6 h-6" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 id="delete-admin-title" className="text-base font-bold text-slate-900 dark:text-white">
                 Revoke Administrative Access?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
