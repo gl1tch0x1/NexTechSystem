@@ -477,7 +477,7 @@ export class AnalyticsService {
 
       const slaRate = orders.length > 0
         ? Math.round((deliveredOrders / orders.length) * 1000) / 10
-        : 100;
+        : 0;
 
       // Group purchase orders by supplier for real supplier SLAs
       const supplierMap: Record<string, { total: number; received: number; leadTimes: number[] }> = {};

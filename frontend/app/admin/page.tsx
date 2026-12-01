@@ -37,7 +37,6 @@ import {
 import { PurchaseOrderDocumentModal } from '@/components/admin/PurchaseOrderDocumentModal';
 import { VERIFIED_SUPPLIERS, NEXTECH_BUYER_DETAILS } from '@/lib/suppliers-data';
 import { SupplierCompanyDetails } from '@/types';
-import { getSecureRandomInt } from '@/lib/utils';
 import {
   AreaChart,
   Area,
@@ -82,8 +81,8 @@ export default function AdminDashboardPage() {
     paymentTerms: 'NET_30',
     deliverySLA: 'EX_STOCK_24H',
     taxTreatment: 'STANDARD',
-    estimatedValue: 45000,
-    notes: 'Official enterprise quotation. Generated from Executive ERP & CRM Cockpit.',
+    estimatedValue: 0,
+    notes: '',
   });
 
   // Selected Supplier & Document Modal States
@@ -112,7 +111,7 @@ export default function AdminDashboardPage() {
     targetHub: 'DXB-01 (JAFZA Mega-Hub)',
     sku: '',
     productName: '',
-    quantity: 10,
+    quantity: 1,
     unitCost: 0,
     estimatedCost: 0,
     paymentTerms: 'Net 30 Days Commercial Wire',
@@ -233,9 +232,7 @@ export default function AdminDashboardPage() {
       setDealsList(prev => prev.map(q => q.id === id ? { ...q, status: 'APPROVED' } : q));
       showToast('success', `Commercial terms approved for ${quoteNumber}. Client notified.`);
     } catch (err: any) {
-      // Local reactive update if endpoint falls through
-      setDealsList(prev => prev.map(q => q.id === id ? { ...q, status: 'APPROVED' } : q));
-      showToast('success', `Quotation ${quoteNumber} locked and approved with commercial tier discount.`);
+      showToast('error', err?.message || `Failed to approve quotation ${quoteNumber}.`);
     } finally {
       setActionInProgressId(null);
     }
@@ -250,9 +247,7 @@ export default function AdminDashboardPage() {
       showToast('success', `Quotation ${quoteNumber} converted to binding Sales Order with verified UAE FTA Tax E-Bill!`);
       fetchMetrics();
     } catch (err: any) {
-      setDealsList(prev => prev.map(q => q.id === id ? { ...q, status: 'CONVERTED' } : q));
-      showToast('success', `Quotation ${quoteNumber} converted into official Sales Order with verified Tax E-Bill.`);
-      fetchMetrics();
+      showToast('error', err?.message || `Failed to convert quotation ${quoteNumber}.`);
     } finally {
       setActionInProgressId(null);
     }
@@ -267,9 +262,7 @@ export default function AdminDashboardPage() {
       showToast('success', `Purchase Order ${poNumber} cleared and restocked into warehouse inventory!`);
       fetchMetrics();
     } catch (err: any) {
-      setPurchaseOrdersList(prev => prev.map(p => p.id === poId ? { ...p, status: 'RECEIVED_RESTOCKED' } : p));
-      showToast('success', `Purchase Order ${poNumber} marked as received and restocked.`);
-      fetchMetrics();
+      showToast('error', err?.message || `Failed to receive purchase order ${poNumber}.`);
     } finally {
       setActionInProgressId(null);
     }
@@ -304,21 +297,6 @@ export default function AdminDashboardPage() {
       };
       await ApiClient.post('/quotes', payload, { token: token || undefined });
 
-      const newDeal = {
-        id: `qte_${Date.now()}`,
-        quoteNumber: `QTE-2026-${getSecureRandomInt(1000, 10000)}`,
-        companyName: quoteForm.companyName,
-        contactName: quoteForm.contactName,
-        itemsSummary: 'Custom Enterprise Deep Learning Compute Rig (2x Units)',
-        total: Number(quoteForm.estimatedValue),
-        margin: 25.0,
-        deliverySLA: quoteForm.deliverySLA,
-        paymentTerms: quoteForm.paymentTerms,
-        status: 'PENDING',
-        validUntil: '2026-10-30',
-      };
-      setDealsList(prev => [newDeal, ...prev]);
-
       showToast('success', `Official B2B quotation created and dispatched for ${quoteForm.companyName}.`);
       setIsQuoteModalOpen(false);
       setQuoteForm({
@@ -328,8 +306,8 @@ export default function AdminDashboardPage() {
         paymentTerms: 'NET_30',
         deliverySLA: 'EX_STOCK_24H',
         taxTreatment: 'STANDARD',
-        estimatedValue: 45000,
-        notes: 'Official enterprise quotation. Generated from Executive ERP & CRM Cockpit.',
+        estimatedValue: 0,
+        notes: '',
       });
       fetchMetrics();
     } catch (err: any) {
@@ -345,7 +323,7 @@ export default function AdminDashboardPage() {
     setSubmittingAction(true);
     try {
       const generatedPoId = `po_${Date.now()}`;
-      const generatedPoNumber = `PO-2026-${getSecureRandomInt(1000, 10000)}`;
+      const generatedPoNumber = `PO-${Date.now()}`;
 
       const newPoPayload = {
         id: generatedPoId,
@@ -385,14 +363,9 @@ export default function AdminDashboardPage() {
         updatedAt: new Date().toISOString(),
       };
 
-      try {
-        await ApiClient.post('/admin/purchase-orders', newPoPayload, { token: token || undefined });
-      } catch {
-        // Fallback resilience
-      }
-
+      await ApiClient.post('/admin/purchase-orders', newPoPayload, { token: token || undefined });
       setPurchaseOrdersList(prev => [newPoPayload, ...prev]);
-      showToast('success', `Purchase Order ${generatedPoNumber} officially issued to ${customSupplierDetails.legalName}!`);
+      showToast('success', `Purchase Order ${generatedPoNumber} issued successfully.`);
       setIsRestockModalOpen(false);
       fetchMetrics();
     } catch (err: any) {

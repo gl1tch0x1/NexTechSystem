@@ -42,6 +42,8 @@ import { walletService } from '../services/wallet.service.js';
 import { auditService } from '../services/audit.service.js';
 
 export async function runSeed(clean = false) {
+  console.warn('[Seed] Seed operations are disabled. This installation uses live database records only.');
+  return;
   console.log('[Seed] Starting database seed process...');
 
   if (clean) {

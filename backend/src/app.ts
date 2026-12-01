@@ -7,8 +7,6 @@ import { errorHandler } from './middleware/error.js';
 import { cloudflareSecurityMiddleware } from './middlewares/cloudflare-security.middleware.js';
 import { apiLimiter } from './middlewares/rate-limiter.middleware.js';
 import { initializeFirebase } from './config/firebase.js';
-import { runSeed } from './seed/seed.js';
-import { productRepository } from './repositories/product.repository.js';
 
 import { csrfProtection } from './middlewares/csrf-protection.middleware.js';
 import { isAllowedOrigin } from './config/origins.js';
@@ -126,14 +124,6 @@ export function createApp(): Express {
 
   // 4. Centralized Error Handling
   app.use(errorHandler);
-
-  // 5. Auto-seed if database is empty
-  productRepository.find().then(products => {
-    if (products.length === 0) {
-      console.log('[Bootstrap] No products detected in repository. Running auto-seed...');
-      runSeed(false).catch(err => console.error('[Bootstrap] Auto-seed failed:', (err instanceof Error ? err.message : String(err)).replace(/\n|\r/g, "")));
-    }
-  });
 
   return app;
 }
