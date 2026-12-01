@@ -79,6 +79,13 @@ function requireMongoDbForProduction(operation: string): void {
   }
 }
 
+function requireMongoDbForUserOperation(operation: string): void {
+  if (ENV.NODE_ENV === 'test') return;
+  if (!mongoDb.isConnected()) {
+    throw new Error(`MongoDB is unavailable. Cannot ${operation} because administrator and customer accounts must be stored in MongoDB.`);
+  }
+}
+
 function buildMongoFilter(where?: QueryFilter['where']): any {
   if (!where || where.length === 0) return {};
   const filter: any = {};
@@ -170,6 +177,7 @@ export class DbStore {
   }
 
   public persistCollection(collectionName: string) {
+    if (collectionName === 'users') return;
     const filePath = this.getFilePath(collectionName);
     const randSuffix = crypto.randomBytes(4).toString('hex');
     const tmpPath = `${filePath}.tmp.${Date.now()}_${randSuffix}`;
@@ -204,6 +212,9 @@ export class DbStore {
   }
 
   public clearCollection(collectionName: string) {
+    if (collectionName === 'users') {
+      requireMongoDbForUserOperation(`clear ${collectionName}`);
+    }
     if (this.collections.has(collectionName)) {
       this.collections.get(collectionName)!.clear();
     } else {
@@ -308,6 +319,7 @@ export class DbStore {
 
   // --- Core CRUD Operations ---
   public async findById<T = any>(collection: string, id: string): Promise<T | null> {
+    if (collection === 'users') requireMongoDbForUserOperation(`read ${collection}/${id}`);
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) {
       return null;
     }
@@ -346,6 +358,7 @@ export class DbStore {
   }
 
   public async find<T = any>(collection: string, query?: QueryFilter<T>): Promise<T[]> {
+    if (collection === 'users') requireMongoDbForUserOperation(`query ${collection}`);
     if (!mongoDb.isConnected()) {
       requireMongoDbForProduction(`query ${collection}`);
     }
@@ -443,6 +456,7 @@ export class DbStore {
   }
 
   public async create<T extends { id: string }>(collection: string, item: T): Promise<T> {
+    if (collection === 'users') requireMongoDbForUserOperation(`create ${collection}/${item.id}`);
     requireMongoDbForProduction(`create ${collection}/${item.id}`);
     return await this.transactionLock.acquire(async () => {
       const map = this.getCollectionMap(collection);
@@ -457,6 +471,7 @@ export class DbStore {
   }
 
   public async update<T = any>(collection: string, id: string, updates: Partial<T>): Promise<T | null> {
+    if (collection === 'users') requireMongoDbForUserOperation(`update ${collection}/${id}`);
     requireMongoDbForProduction(`update ${collection}/${id}`);
     return await this.transactionLock.acquire(async () => {
       // Always read MongoDB first in authoritative mode; the local map is only a development cache.
@@ -480,6 +495,7 @@ export class DbStore {
   }
 
   public async delete(collection: string, id: string): Promise<boolean> {
+    if (collection === 'users') requireMongoDbForUserOperation(`delete ${collection}/${id}`);
     requireMongoDbForProduction(`delete ${collection}/${id}`);
     return await this.transactionLock.acquire(async () => {
       const map = this.getCollectionMap(collection);
@@ -495,6 +511,7 @@ export class DbStore {
   }
 
   public async count<T = any>(collection: string, query?: QueryFilter<T>): Promise<number> {
+    if (collection === 'users') requireMongoDbForUserOperation(`count ${collection}`);
     if (!mongoDb.isConnected()) {
       requireMongoDbForProduction(`count ${collection}`);
     }
