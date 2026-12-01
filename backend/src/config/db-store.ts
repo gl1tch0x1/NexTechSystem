@@ -209,6 +209,16 @@ export class DbStore {
     } else {
       this.collections.set(collectionName, new Map());
     }
+    if (mongoDb.isConnected()) {
+      const col = mongoDb.getCollection(collectionName);
+      if (col) {
+        col.deleteMany({}).catch((err: any) => {
+          console.warn('[MongoDB Clear error]:', (err instanceof Error ? err.message : String(err)).replace(/\n|\r/g, ""));
+        });
+      }
+      return;
+    }
+
     const filePath = this.getFilePath(collectionName);
     const randSuffix = crypto.randomBytes(4).toString('hex');
     const tmpPath = `${filePath}.tmp.${Date.now()}_${randSuffix}`;
@@ -228,15 +238,6 @@ export class DbStore {
       } catch {}
     }
 
-    // Async clear in MongoDB if connected
-    if (mongoDb.isConnected()) {
-      const col = mongoDb.getCollection(collectionName);
-      if (col) {
-        col.deleteMany({}).catch((err: any) => {
-          console.warn('[MongoDB Clear error]:', (err instanceof Error ? err.message : String(err)).replace(/\n|\r/g, ""));
-        });
-      }
-    }
   }
 
   private getCollectionMap(name: string): Map<string, any> {
@@ -447,9 +448,10 @@ export class DbStore {
       const map = this.getCollectionMap(collection);
       const copy = JSON.parse(JSON.stringify(item));
       map.set(item.id, copy);
-      this.persistCollection(collection);
-
       await this.syncDocToMongo(collection, item.id, copy);
+      if (!mongoDb.isConnected()) {
+        this.persistCollection(collection);
+      }
       return item;
     });
   }
@@ -469,9 +471,10 @@ export class DbStore {
       };
       const map = this.getCollectionMap(collection);
       map.set(id, updated);
-      this.persistCollection(collection);
-
       await this.syncDocToMongo(collection, id, updated);
+      if (!mongoDb.isConnected()) {
+        this.persistCollection(collection);
+      }
       return updated as T;
     });
   }
@@ -481,9 +484,8 @@ export class DbStore {
     return await this.transactionLock.acquire(async () => {
       const map = this.getCollectionMap(collection);
       const existed = map.delete(id);
-      if (existed) {
+      if (existed && !mongoDb.isConnected()) {
         this.persistCollection(collection);
-        await this.deleteDocFromMongo(collection, id);
       } else if (mongoDb.isConnected()) {
         await this.deleteDocFromMongo(collection, id);
         return true;
@@ -537,6 +539,9 @@ export class DbStore {
     }
     if (!mongoDb.isConnected()) {
       throw new Error('MongoDB is not currently connected. Please verify cluster accessibility & IP allowlist in Atlas.');
+    }
+    if (collectionName === 'users' || collectionName === 'settings') {
+      throw new Error(`Collection ${collectionName} must be managed directly in MongoDB.`);
     }
 
     this.loadFromDisk();
@@ -593,6 +598,7 @@ export class DbStore {
     }
 
     for (const colName of colNames) {
+      if (colName === 'users' || colName === 'settings') continue;
       const map = this.getCollectionMap(colName);
       const items = Array.from(map.values());
       if (items.length === 0) continue;
@@ -692,7 +698,6 @@ export class DbStore {
       }
 
       this.collections.set(colName, map);
-      this.persistCollection(colName);
       collectionsSynced++;
       totalRecords += map.size;
     }

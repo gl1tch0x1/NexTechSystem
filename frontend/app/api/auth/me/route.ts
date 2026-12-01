@@ -2,11 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMongoDb } from '@/lib/mongodb';
 import {
   verifyJwtToken,
-  fetchBackendSettings,
-  readLocalStoreJson,
-  getDynamicAdmins,
-  verifyVaultToken,
-  registerDynamicAdmin,
 } from '@/lib/proxy-helper';
 
 function sanitizeUser(u: any) {
@@ -39,7 +34,7 @@ export async function GET(request: NextRequest) {
   const decoded = verifyJwtToken(token);
 
   if (decoded && decoded.id) {
-    // Token is valid — look up the user across all local sources
+    // Token is valid — look up the user in MongoDB only
     let user: any = null;
 
     // 1. MongoDB Atlas
@@ -47,55 +42,8 @@ export async function GET(request: NextRequest) {
       const db = await getMongoDb();
       if (db) {
         user = await db.collection('users').findOne({ id: decoded.id });
-        if (!user) {
-          const settingsDoc = await db.collection('settings').findOne({ id: 'global_settings' });
-          const coAdmins: any[] = settingsDoc?.coAdmins || [];
-          user = coAdmins.find((a: any) => a.id === decoded.id);
-        }
-        if (user && user.role === 'ADMIN') {
-          registerDynamicAdmin(user);
-        }
       }
     } catch {}
-
-    // 2. Dynamic in-memory co-admins
-    if (!user) {
-      const dynamicList = getDynamicAdmins();
-      user = dynamicList.find((a: any) => a.id === decoded.id);
-    }
-
-    // 3. Cookie vault
-    if (!user) {
-      const vaultCookie = request.cookies.get('nextech_coadmins_vault')?.value;
-      if (vaultCookie) {
-        try {
-          const vaultAdmins = verifyVaultToken(vaultCookie);
-          user = vaultAdmins.find((a: any) => a.id === decoded.id);
-          if (user) {
-            registerDynamicAdmin(user);
-          }
-        } catch {}
-      }
-    }
-
-    // 4. Bundled users.json
-    if (!user) {
-      try {
-        const users = await readLocalStoreJson<any[]>('users.json');
-        if (Array.isArray(users)) {
-          user = users.find((u: any) => u.id === decoded.id);
-        }
-      } catch {}
-    }
-
-    // 5. Backend settings coAdmins
-    if (!user) {
-      try {
-        const settings = await fetchBackendSettings();
-        const coAdmins: any[] = settings?.coAdmins || [];
-        user = coAdmins.find((a: any) => a.id === decoded.id);
-      } catch {}
-    }
 
     if (user && user.isActive !== false) {
       return NextResponse.json({

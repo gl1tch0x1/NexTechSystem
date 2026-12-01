@@ -91,8 +91,7 @@ test('authentication and origin regressions (isolated store)', async t => {
       assert.equal(blocked.status, 403);
     } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
   });
-  await t.test('admin created via coAdmins settings can log in and passes authentication', async () => {
-    const { settingsRepository } = await import('../src/repositories/settings.repository.js');
+  await t.test('database-created admin can log in and passes authentication', async () => {
     const newAdminPass = 'Admin#Master$2026!Key';
     const newAdminDoc = {
       id: 'user_admin_test_co',
@@ -107,10 +106,10 @@ test('authentication and origin regressions (isolated store)', async t => {
 
     const { UserRepository } = await import('../src/repositories/user.repository.js');
     const realRepo = new UserRepository();
-    // Simulate coAdmins storage in settings repository
-    settingsRepository.getSettings = async () => ({ coAdmins: [newAdminDoc] } as any);
+    // Persist the administrator in the repository/database store.
+    await realRepo.create(newAdminDoc as any);
 
-    // Test findByEmail fallback on real UserRepository
+    // Test database-backed lookup by email
     const foundByEmail = await realRepo.findByEmail('secondary_admin@example.invalid');
     assert.ok(foundByEmail);
     assert.equal(foundByEmail.id, 'user_admin_test_co');
