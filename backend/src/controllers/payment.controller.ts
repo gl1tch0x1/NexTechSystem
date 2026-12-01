@@ -137,7 +137,7 @@ export class PaymentController {
         return;
       }
     } catch (err: any) {
-      console.error(`[PaymentController] Failed to initiate ${sanitizeLog(provider)} payment session:`, err);
+      console.error(`[PaymentController] Failed to initiate ${sanitizeLog(provider)} payment session:`, sanitizeLog(err));
       res.status(400).json({
         success: false,
         error: { code: 'PAYMENT_INITIATION_FAILED', message: err.message || 'Payment initiation failed' },
@@ -185,14 +185,14 @@ export class PaymentController {
       }
 
       if (order.paymentMethod !== 'TAMARA') {
-        console.warn(`[Tamara Webhook] Mismatched payment method for order ${order.id}: expected TAMARA, got ${order.paymentMethod}`);
+        console.warn(`[Tamara Webhook] Mismatched payment method for order ${sanitizeLog(order.id)}: expected TAMARA, got ${sanitizeLog(order.paymentMethod)}`);
         res.status(400).json({ error: 'Mismatched payment method' });
         return;
       }
 
       const webhookAmount = Number(total_amount?.amount ?? 0);
       if (total_amount?.amount != null && Math.abs(order.total - webhookAmount) > 0.05) {
-        console.warn(`[Tamara Webhook] Total amount mismatch for order ${order.id}: expected ${order.total}, got ${webhookAmount}`);
+        console.warn(`[Tamara Webhook] Total amount mismatch for order ${sanitizeLog(order.id)}: expected ${sanitizeLog(order.total)}, got ${sanitizeLog(webhookAmount)}`);
         res.status(400).json({ error: 'Amount mismatch' });
         return;
       }
@@ -203,7 +203,7 @@ export class PaymentController {
           try {
             await tamaraService.capturePayment(safeOrderId, webhookAmount, total_amount.currency || order.currency || 'AED');
           } catch (captureErr) {
-            console.error(`[Tamara Webhook] Capture failed for order ${order.id}:`, captureErr);
+            console.error(`[Tamara Webhook] Capture failed for order ${order.id}:`, sanitizeLog(captureErr));
             captureSuccess = false;
           }
         }
@@ -246,7 +246,7 @@ export class PaymentController {
 
       res.status(200).send('OK');
     } catch (err: any) {
-      console.error('[Tamara Webhook Error]:', err);
+      console.error('[Tamara Webhook Error]:', sanitizeLog(err));
       res.status(500).send('Internal Server Error');
     }
   }
@@ -291,14 +291,14 @@ export class PaymentController {
       }
 
       if (targetOrder.paymentMethod !== 'TABBY') {
-        console.warn(`[Tabby Webhook] Mismatched payment method for order ${targetOrder.id}: expected TABBY, got ${targetOrder.paymentMethod}`);
+        console.warn(`[Tabby Webhook] Mismatched payment method for order ${sanitizeLog(targetOrder.id)}: expected TABBY, got ${sanitizeLog(targetOrder.paymentMethod)}`);
         res.status(400).json({ error: 'Mismatched payment method' });
         return;
       }
 
       const webhookAmount = Number(amount ?? 0);
       if (amount != null && Math.abs(targetOrder.total - webhookAmount) > 0.05) {
-        console.warn(`[Tabby Webhook] Total amount mismatch for order ${targetOrder.id}: expected ${targetOrder.total}, got ${webhookAmount}`);
+        console.warn(`[Tabby Webhook] Total amount mismatch for order ${sanitizeLog(targetOrder.id)}: expected ${sanitizeLog(targetOrder.total)}, got ${sanitizeLog(webhookAmount)}`);
         res.status(400).json({ error: 'Amount mismatch' });
         return;
       }
@@ -309,7 +309,7 @@ export class PaymentController {
           try {
             await tabbyService.capturePayment(safePaymentId, webhookAmount);
           } catch (captureErr) {
-            console.error(`[Tabby Webhook] Capture failed for order ${targetOrder.id}:`, captureErr);
+            console.error(`[Tabby Webhook] Capture failed for order ${targetOrder.id}:`, sanitizeLog(captureErr));
             captureSuccess = false;
           }
         }
@@ -352,7 +352,8 @@ export class PaymentController {
 
       res.status(200).send('OK');
     } catch (err: any) {
-      console.error('[Tabby Webhook Error]:', err);
+      const sanitizedErr = (err instanceof Error ? err.message : String(err)).replace(/\n|\r/g, '');
+      console.error('[Tabby Webhook Error]:', sanitizedErr);
       res.status(500).send('Internal Server Error');
     }
   }
@@ -478,7 +479,7 @@ export class PaymentController {
               await tamaraService.capturePayment(refId, order.total);
               isSettlementVerified = true;
             } catch (capErr) {
-              console.error(`[PaymentController] Tamara capturePayment failed for order ${order.id}:`, capErr);
+              console.error(`[PaymentController] Tamara capturePayment failed for order ${order.id}:`, sanitizeLog(capErr));
               isSettlementVerified = false;
             }
           }
@@ -496,7 +497,7 @@ export class PaymentController {
           }
         }
       } catch (err: any) {
-        console.error(`[PaymentController] Server-to-server payment verification failed for order ${order.id}:`, err);
+        console.error(`[PaymentController] Server-to-server payment verification failed for order ${order.id}:`, sanitizeLog(err));
         isSettlementVerified = false;
       }
     }
