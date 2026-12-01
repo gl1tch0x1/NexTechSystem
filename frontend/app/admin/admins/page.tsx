@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { ApiClient } from '@/lib/api-client';
 import { convertImageFileToWebP } from '@/lib/image-utils';
+import type { User } from '@/types';
 import {
   ShieldCheck,
   UserPlus,
@@ -12,7 +13,6 @@ import {
   AlertCircle,
   Trash2,
   Mail,
-  User,
   KeyRound,
   Eye,
   EyeOff,
@@ -22,7 +22,8 @@ import {
   Check,
   X,
   ShieldAlert,
-  Camera
+  Camera,
+  User as UserIcon,
 } from 'lucide-react';
 
 interface AdminUser {
@@ -36,6 +37,24 @@ interface AdminUser {
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
+}
+
+const ADMIN_EMAIL_REGEX =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+function toAdminUser(user: User): AdminUser {
+  return {
+    id: user.id || 'admin_master',
+    name: user.name || 'Master Administrator',
+    email: user.email || 'admin@nextechsystem.com',
+    username: user.username || (user.email ? user.email.split('@')[0] : 'admin'),
+    role: 'ADMIN',
+    phone: user.phone || '',
+    avatar: user.avatar || '',
+    isActive: user.isActive !== false,
+    createdAt: user.createdAt || new Date().toISOString(),
+    updatedAt: user.updatedAt,
+  };
 }
 
 /**
@@ -79,6 +98,7 @@ export default function AdminAdminsPage() {
   const { user: currentAdmin, token } = useAuth();
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [adminsLoadError, setAdminsLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
@@ -96,6 +116,7 @@ export default function AdminAdminsPage() {
   const [phone, setPhone] = useState('');
   const [avatar, setAvatar] = useState('');
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -109,6 +130,7 @@ export default function AdminAdminsPage() {
   const fetchAdmins = async () => {
     try {
       setLoading(true);
+      setAdminsLoadError('');
       const res = await ApiClient.get<AdminUser[]>('/admin/admins', { token: token || undefined });
       const list = Array.isArray(res) ? res : [];
 
@@ -121,19 +143,10 @@ export default function AdminAdminsPage() {
         }
         // Always ensure the currently authenticated administrator is present
         if (currentAdmin && currentAdmin.role === 'ADMIN') {
-          const key = (currentAdmin.email || currentAdmin.id || 'admin_master').toLowerCase();
+          const currentEntry = toAdminUser(currentAdmin);
+          const key = currentEntry.email.toLowerCase();
           if (!map.has(key)) {
-            map.set(key, {
-              id: currentAdmin.id || 'admin_master',
-              name: currentAdmin.name || 'Master Administrator',
-              email: currentAdmin.email || 'admin@nextechsystem.com',
-              username: currentAdmin.username || (currentAdmin.email ? currentAdmin.email.split('@')[0] : 'admin'),
-              role: 'ADMIN',
-              phone: currentAdmin.phone || '',
-              avatar: currentAdmin.avatar || '',
-              isActive: currentAdmin.isActive !== false,
-              createdAt: currentAdmin.createdAt || new Date().toISOString(),
-            });
+            map.set(key, currentEntry);
           }
         }
         const updated = Array.from(map.values());
@@ -141,13 +154,22 @@ export default function AdminAdminsPage() {
       });
     } catch (err: any) {
       console.warn('[Admin Roster Notice]:', err.message);
-      // Fallback: preserve existing cached admins or currentAdmin
-      setAdmins([]);
-
-      // Suppress technical proxy 404 error toasts when admin is already displayed
-      if (!err.message?.includes('API route not found') && !err.message?.includes('404')) {
-        setToastMessage({ type: 'error', text: err.message || 'Failed to fetch administrator accounts.' });
-      }
+      setAdmins(previous => {
+        const map = new Map(previous.map(admin => [admin.email.toLowerCase(), admin]));
+        if (currentAdmin?.role === 'ADMIN') {
+          const currentEntry = toAdminUser(currentAdmin);
+          if (!map.has(currentEntry.email.toLowerCase())) {
+            map.set(currentEntry.email.toLowerCase(), currentEntry);
+          }
+        }
+        return Array.from(map.values());
+      });
+      const message = String(err?.message || 'Failed to fetch administrator accounts.');
+      setAdminsLoadError(
+        err?.status === 404 || message.includes('API route not found')
+          ? 'The administrator API endpoint is unavailable. Retry, or contact support if the problem continues.'
+          : `Could not refresh administrator accounts: ${message}`
+      );
     } finally {
       setLoading(false);
     }
@@ -161,18 +183,7 @@ export default function AdminAdminsPage() {
           a => a.id === currentAdmin.id || (currentAdmin.email && a.email?.toLowerCase() === currentAdmin.email.toLowerCase())
         );
         if (exists) return prev;
-        const currentEntry: AdminUser = {
-          id: currentAdmin.id || 'admin_master',
-          name: currentAdmin.name || 'Master Administrator',
-          email: currentAdmin.email || 'admin@nextechsystem.com',
-          username: currentAdmin.username || (currentAdmin.email ? currentAdmin.email.split('@')[0] : 'admin'),
-          role: 'ADMIN',
-          phone: currentAdmin.phone || '',
-          avatar: currentAdmin.avatar || '',
-          isActive: currentAdmin.isActive !== false,
-          createdAt: currentAdmin.createdAt || new Date().toISOString(),
-        };
-        return [currentEntry, ...prev];
+        return [toAdminUser(currentAdmin), ...prev];
       });
     }
   }, [currentAdmin]);
@@ -244,6 +255,11 @@ export default function AdminAdminsPage() {
       return;
     }
 
+    if (!ADMIN_EMAIL_REGEX.test(email.trim())) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+
     if (password.length < 8) {
       setFormError('Password must be at least 8 characters.');
       return;
@@ -271,6 +287,7 @@ export default function AdminAdminsPage() {
       setEmail('');
       setUsername('');
       setPassword('');
+      setShowEmail(false);
       setPhone('');
       setAvatar('');
       if (createdAdmin && (createdAdmin.id || createdAdmin.email)) {
@@ -405,7 +422,10 @@ export default function AdminAdminsPage() {
         </div>
 
         <button
-          onClick={() => setIsAddModalOpen(true)}
+          onClick={() => {
+            setShowEmail(false);
+            setIsAddModalOpen(true);
+          }}
           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
         >
           <UserPlus className="w-4 h-4" />
@@ -451,7 +471,25 @@ export default function AdminAdminsPage() {
       </div>
 
       {/* Administrator Cards Grid */}
-      {loading ? (
+      {adminsLoadError && (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+          <span>
+            {adminsLoadError}{' '}
+            {admins.length > 0
+              ? 'Available administrator records remain visible.'
+              : 'No roster data is available yet.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => void fetchAdmins()}
+            className="shrink-0 font-bold underline underline-offset-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading && admins.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-48 rounded-2xl bg-slate-100 dark:bg-slate-800/40 animate-pulse border border-slate-200 dark:border-slate-800" />
@@ -462,11 +500,15 @@ export default function AdminAdminsPage() {
           <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Administrators Found</h3>
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+            {adminsLoadError ? 'Administrator List Unavailable' : 'No Administrators Found'}
+          </h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            {searchQuery
-              ? 'No administrator accounts match your search filter.'
-              : 'Add your first co-administrator to manage the store collaboratively.'}
+            {adminsLoadError
+              ? 'The roster could not be verified. Retry the request before making account changes.'
+              : searchQuery
+                ? 'No administrator accounts match your search filter.'
+                : 'Add your first co-administrator to manage the store collaboratively.'}
           </p>
         </div>
       ) : (
@@ -531,7 +573,9 @@ export default function AdminAdminsPage() {
                   <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2 truncate">
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{admin.email}</span>
+                      <span className="truncate" aria-label="Email address hidden for privacy">
+                        Email hidden for privacy
+                      </span>
                     </div>
                     {admin.phone && (
                       <div className="flex items-center gap-2 truncate">
@@ -606,7 +650,7 @@ export default function AdminAdminsPage() {
                 </div>
               </div>
               <button
-                onClick={() => { setIsAddModalOpen(false); setFormError(''); }}
+                onClick={() => { setIsAddModalOpen(false); setFormError(''); setShowEmail(false); }}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -631,7 +675,7 @@ export default function AdminAdminsPage() {
                   ) : name ? (
                     <span>{name.slice(0, 2).toUpperCase()}</span>
                   ) : (
-                    <User className="w-6 h-6 text-white/80" />
+                    <UserIcon className="w-6 h-6 text-white/80" />
                   )}
                   {avatarUploading && (
                     <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -688,7 +732,7 @@ export default function AdminAdminsPage() {
                     Full Name <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       required
@@ -728,13 +772,26 @@ export default function AdminAdminsPage() {
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
-                      type="email"
+                      type={showEmail ? 'email' : 'password'}
+                      inputMode="email"
                       required
                       placeholder="admin@comnet-cni.com"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowEmail(value => !value)}
+                      aria-label={showEmail ? 'Hide email address' : 'Show email address'}
+                      title={showEmail ? 'Hide email address' : 'Show email address'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      {showEmail ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -805,7 +862,7 @@ export default function AdminAdminsPage() {
               <div className="flex items-center justify-end gap-3 pt-3">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => { setIsAddModalOpen(false); setShowEmail(false); }}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Cancel
@@ -846,7 +903,7 @@ export default function AdminAdminsPage() {
                 Revoke Administrative Access?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Are you sure you want to remove administrator <strong className="text-slate-900 dark:text-white">{deletingAdmin.name}</strong> ({deletingAdmin.email})? They will immediately lose access to the administrative dashboard.
+                Are you sure you want to remove administrator <strong className="text-slate-900 dark:text-white">{deletingAdmin.name}</strong>? They will immediately lose access to the administrative dashboard.
               </p>
             </div>
 

@@ -291,6 +291,17 @@ test('every declared backend route: anonymous dispatch and authenticated GET smo
           const text = await authorized.text();
           assert.ok(authorized.status < 500, `admin ${authorized.status}: ${text.slice(0, 220)}`);
           assert.ok(!text.includes('API route not found:'), 'authenticated route did not dispatch');
+          if (route.path === '/api/admin/admins') {
+            assert.equal(authorized.status, 200, text.slice(0, 220));
+            const payload = JSON.parse(text);
+            assert.ok(Array.isArray(payload.data), 'administrator roster is an array');
+            assert.ok(
+              payload.data.some((admin: { id: string; role: string }) =>
+                admin.id === 'audit_admin' && admin.role === 'ADMIN'
+              ),
+              'administrator roster includes the authenticated administrator'
+            );
+          }
         }
       });
     }
