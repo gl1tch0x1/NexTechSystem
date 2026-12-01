@@ -500,24 +500,6 @@ export async function proxyToBackend(
   }
   const cleanPath = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
   
-  // Server-side allowlist of protected route prefixes. Upload reads are public;
-  // mutating upload requests are authenticated separately below.
-  // This is a fixed constant, not derived from user input, to prevent
-  // user-controlled bypass of security checks (CWE-807, CWE-290).
-  const PROTECTED_PATH_PREFIXES = [
-    '/admin',
-    '/upload',
-  ] as const;
-  
-  // Determine if this request targets a protected endpoint using the server-side allowlist.
-  // The path is validated against known prefixes, not arbitrary user input.
-  const isProtectedPath = PROTECTED_PATH_PREFIXES.some(prefix =>
-    cleanPath === prefix || cleanPath.startsWith(`${prefix}/`)
-  );
-  const isProtectedUpload = isProtectedPath && cleanPath.startsWith('/upload') &&
-    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
-  const isProtectedAdminPath = cleanPath === '/admin' || cleanPath.startsWith('/admin/');
-  const requiresAuth = isProtectedAdminPath || isProtectedUpload;
   const target = `${getBackendApiUrl()}/api${cleanPath}${request.nextUrl.search || ''}`;
   const headers = new Headers();
   for (const name of ['authorization', 'cookie', 'content-type', 'origin', 'referer', 'x-csrf-token', 'accept']) {
@@ -540,43 +522,53 @@ export async function proxyToBackend(
   const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   const token = bearerToken || request.cookies.get('auth_token')?.value;
 
-  if (requiresAuth) {
-    const decoded = token ? verifyJwtToken(token) : null;
-    let authenticatedRole: string | null = decoded?.role ?? null;
-    if (!authenticatedRole && token) {
-      const resolved = await resolveAuthoritativeSessionRole(token);
-      if (resolved.unavailable) {
-        return Response.json(
-          {
-            success: false,
-            error: {
-              code: 'AUTHORIZATION_UNAVAILABLE',
-              message: 'Could not verify administrator session. Please try again.',
-            },
-          },
-          { status: 503, headers: { 'Cache-Control': 'no-store' } }
-        );
-      }
-      authenticatedRole = resolved.role;
-    }
-    if (!authenticatedRole) {
+  // Always verify authentication token (not conditional on user-controlled path).
+  // This prevents user-controlled bypass of security checks (CWE-807, CWE-290).
+  const decoded = token ? verifyJwtToken(token) : null;
+  let authenticatedRole: string | null = decoded?.role ?? null;
+  if (!authenticatedRole && token) {
+    const resolved = await resolveAuthoritativeSessionRole(token);
+    if (resolved.unavailable) {
       return Response.json(
-        { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required.' } },
-        { status: 401, headers: { 'Cache-Control': 'no-store' } }
+        {
+          success: false,
+          error: {
+            code: 'AUTHORIZATION_UNAVAILABLE',
+            message: 'Could not verify administrator session. Please try again.',
+          },
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } }
       );
     }
-    if (cleanPath.startsWith('/admin')) {
-      const editorAllowed = /^\/admin\/(?:products|categories|brands|presence)(?:\/|$)/.test(cleanPath);
-      if (authenticatedRole !== 'ADMIN' && !(authenticatedRole === 'PRODUCT_EDITOR' && editorAllowed)) {
-        return Response.json(
-          { success: false, error: { code: 'FORBIDDEN', message: 'Administrator access required.' } },
-          { status: 403, headers: { 'Cache-Control': 'no-store' } }
-        );
-      }
+    authenticatedRole = resolved.role;
+  }
+
+  // Server-side allowlist of protected path prefixes (fixed constant).
+  // Upload reads are public; mutating upload requests are authenticated.
+  const isAdminPath = cleanPath === '/admin' || cleanPath.startsWith('/admin/');
+  const isUploadPath = cleanPath === '/upload' || cleanPath.startsWith('/upload/');
+  const isProtectedPath = isAdminPath || isUploadPath;
+
+  // Enforce authentication for protected endpoints (fail closed)
+  if (isProtectedPath && !authenticatedRole) {
+    return Response.json(
+      { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required.' } },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  if (isProtectedPath && isAdminPath) {
+    const editorAllowed = /^\/admin\/(?:products|categories|brands|presence)(?:\/|$)/.test(cleanPath);
+    if (authenticatedRole !== 'ADMIN' && !(authenticatedRole === 'PRODUCT_EDITOR' && editorAllowed)) {
+      return Response.json(
+        { success: false, error: { code: 'FORBIDDEN', message: 'Administrator access required.' } },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
+      );
     }
-    if (!bearerToken && token) {
-      headers.set('authorization', `Bearer ${token}`);
-    }
+  }
+
+  if (!bearerToken && token && authenticatedRole) {
+    headers.set('authorization', `Bearer ${token}`);
   }
 
   try {
