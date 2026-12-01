@@ -291,35 +291,7 @@ export async function POST(request: NextRequest) {
       console.warn('[MongoDB Insert Admin Warning]:', mongoErr?.message || mongoErr);
     }
 
-    // 2. Relay creation to upstream backend API if available
-    try {
-      const upstream = await proxyToBackend(request, '/admin/admins', {
-        body: JSON.stringify({
-          name: cleanName,
-          email: cleanEmail,
-          username: cleanUsername,
-          password,
-          phone: newAdmin.phone,
-          avatar: newAdmin.avatar,
-        }),
-      });
-      if (upstream.ok) {
-        backendSaved = true;
-      } else if (!mongoSaved && upstream.status >= 400 && upstream.status < 500) {
-        // Propagate validation/conflict error when MongoDB did not already handle it
-        try {
-          const errPayload = await upstream.json();
-          if (errPayload?.error?.message) {
-            return NextResponse.json(
-              { success: false, error: { message: errPayload.error.message } },
-              { status: upstream.status }
-            );
-          }
-        } catch {}
-      }
-    } catch {}
-
-    // 3. Save into backend settings coAdmins
+    // 2. Save into backend settings coAdmins
     try {
       const settings = await fetchBackendSettings(token);
       if (settings) {
@@ -331,6 +303,37 @@ export async function POST(request: NextRequest) {
         settingsSaved = await saveBackendSettings(token, { coAdmins: updatedCoAdmins });
       }
     } catch {}
+
+    // 3. Relay to Express only when direct persistence was unavailable.
+    // Direct Mongo/settings persistence is authoritative for serverless deployments,
+    // so an unreachable or older upstream must not turn a successful creation into a 404.
+    if (!mongoSaved && !settingsSaved) {
+      try {
+        const upstream = await proxyToBackend(request, '/admin/admins', {
+          body: JSON.stringify({
+            name: cleanName,
+            email: cleanEmail,
+            username: cleanUsername,
+            password,
+            phone: newAdmin.phone,
+            avatar: newAdmin.avatar,
+          }),
+        });
+        if (upstream.ok) {
+          backendSaved = true;
+        } else {
+          try {
+            const errPayload = await upstream.json();
+            if (errPayload?.error?.message && upstream.status !== 404) {
+              return NextResponse.json(
+                { success: false, error: { message: errPayload.error.message } },
+                { status: upstream.status }
+              );
+            }
+          } catch {}
+        }
+      } catch {}
+    }
 
     if (!mongoSaved && !backendSaved && !settingsSaved && (process.env.NODE_ENV === 'production' || process.env.VERCEL)) {
       return NextResponse.json(
