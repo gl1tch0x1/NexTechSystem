@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { authorizeActiveRequestRoles, getAuthoritativeSessionRole, getRequestToken, verifyJwtToken } from '@/lib/proxy-helper';
+import { authorizeActiveRequestRoles, getRequestToken, resolveAuthoritativeSessionRole, verifyJwtToken } from '@/lib/proxy-helper';
 
 function isEditorPath(pathname: string): boolean {
   return /^\/admin\/(?:products|categories|brands)(?:\/|$)/.test(pathname);
@@ -29,8 +29,20 @@ export async function proxy(request: NextRequest) {
   if (isAdminPage || isAdminApi) {
     const token = getRequestToken(request);
     const user = token ? verifyJwtToken(token) : null;
-    const authoritativeRole = !user && token ? await getAuthoritativeSessionRole(token) : null;
-    const role = user?.role || authoritativeRole;
+    const resolved = !user && token ? await resolveAuthoritativeSessionRole(token) : { role: null, unavailable: false };
+    if (resolved.unavailable && isAdminApi) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'AUTHORIZATION_UNAVAILABLE',
+            message: 'Could not verify administrator session. Please try again.',
+          },
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+    const role = user?.role || resolved.role;
     const allowed =
       role === 'ADMIN' ||
       (role === 'PRODUCT_EDITOR' &&
@@ -38,15 +50,16 @@ export async function proxy(request: NextRequest) {
 
     if (!allowed) {
       if (isAdminApi) {
+        const isAuthenticatedNonAdmin = Boolean(role);
         return NextResponse.json(
           {
             success: false,
             error: {
-              code: token ? 'FORBIDDEN' : 'UNAUTHORIZED',
-              message: token ? 'Administrator access required.' : 'Authentication required.',
+              code: isAuthenticatedNonAdmin ? 'FORBIDDEN' : 'UNAUTHORIZED',
+              message: isAuthenticatedNonAdmin ? 'Administrator access required.' : 'Authentication required.',
             },
           },
-          { status: token ? 403 : 401, headers: { 'Cache-Control': 'no-store' } }
+          { status: isAuthenticatedNonAdmin ? 403 : 401, headers: { 'Cache-Control': 'no-store' } }
         );
       }
 

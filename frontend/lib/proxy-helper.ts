@@ -108,20 +108,44 @@ export function getBackendApiUrl(): string {
 }
 
 /** Resolve API-issued roles when the frontend and API use separate JWT keys. */
-export async function getAuthoritativeSessionRole(token: string): Promise<string | null> {
-  try {
-    const response = await fetch(`${getBackendApiUrl()}/api/auth/me`, {
-      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json();
-    const role = payload?.data?.user?.role;
-    return role === 'ADMIN' || role === 'PRODUCT_EDITOR' ? role : null;
-  } catch {
-    return null;
+export async function resolveAuthoritativeSessionRole(
+  token: string,
+): Promise<{ role: string | null; unavailable: boolean }> {
+  if (!token || token.split('.').length !== 3) {
+    return { role: null, unavailable: false };
   }
+  const url = `${getBackendApiUrl()}/api/auth/me`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, {
+        headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.status === 401 || response.status === 403) {
+        return { role: null, unavailable: false };
+      }
+      if (!response.ok) {
+        if (response.status >= 500 && attempt === 0) continue;
+        return { role: null, unavailable: response.status >= 500 };
+      }
+      const payload = await response.json();
+      const role = payload?.data?.user?.role;
+      return {
+        role: role === 'ADMIN' || role === 'PRODUCT_EDITOR' ? role : null,
+        unavailable: false,
+      };
+    } catch {
+      if (attempt === 0) continue;
+      return { role: null, unavailable: true };
+    }
+  }
+  return { role: null, unavailable: true };
+}
+
+export async function getAuthoritativeSessionRole(token: string): Promise<string | null> {
+  const { role } = await resolveAuthoritativeSessionRole(token);
+  return role;
 }
 
 let cachedJwtSecret: string | null = null;
@@ -237,7 +261,23 @@ export async function authorizeAuthoritativeRequestRoles(
 ): Promise<Response | null> {
   const token = getRequestToken(request);
   const localUser = token ? verifyJwtToken(token) : null;
-  const role = localUser?.role || (token ? await getAuthoritativeSessionRole(token) : null);
+  let role: string | null = localUser?.role ?? null;
+  if (!role && token) {
+    const resolved = await resolveAuthoritativeSessionRole(token);
+    if (resolved.unavailable) {
+      return Response.json(
+        {
+          success: false,
+          error: {
+            code: 'AUTHORIZATION_UNAVAILABLE',
+            message: 'Could not verify administrator session. Please try again.',
+          },
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    role = resolved.role;
+  }
 
   if (!role) {
     return Response.json(
@@ -502,7 +542,23 @@ export async function proxyToBackend(
 
   if (requiresAuth) {
     const decoded = token ? verifyJwtToken(token) : null;
-    const authenticatedRole = decoded?.role || (token ? await getAuthoritativeSessionRole(token) : null);
+    let authenticatedRole: string | null = decoded?.role ?? null;
+    if (!authenticatedRole && token) {
+      const resolved = await resolveAuthoritativeSessionRole(token);
+      if (resolved.unavailable) {
+        return Response.json(
+          {
+            success: false,
+            error: {
+              code: 'AUTHORIZATION_UNAVAILABLE',
+              message: 'Could not verify administrator session. Please try again.',
+            },
+          },
+          { status: 503, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+      authenticatedRole = resolved.role;
+    }
     if (!authenticatedRole) {
       return Response.json(
         { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required.' } },
