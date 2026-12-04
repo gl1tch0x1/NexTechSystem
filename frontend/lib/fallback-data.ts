@@ -89,7 +89,7 @@ export const FALLBACK_HERO_HIGHLIGHTS: HeroHighlight[] = [
       "i9-14900k",
       "intel core i9"
     ],
-    "defaultImage": "/images/intel_i9_14900k.jpg",
+    "defaultImage": "https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off",
     "defaultPrice": 2099,
     "tagline": "Extreme single-thread frequency and 32-thread multi-tasking power.",
     "powerRating": "253W Max",
@@ -166,7 +166,7 @@ export const FALLBACK_HERO_HIGHLIGHTS: HeroHighlight[] = [
       "samsung 990",
       "990-pro"
     ],
-    "defaultImage": "/images/samsung_990_pro.jpg",
+    "defaultImage": "https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$",
     "defaultPrice": 1699,
     "tagline": "Instant boot times, sub-second 4K video asset scrubbing, and gaming speed.",
     "powerRating": "7.8W Max",

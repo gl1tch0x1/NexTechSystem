@@ -25357,10 +25357,10 @@
         "currency":  "AED",
         "stock":  45,
         "lowStockThreshold":  5,
-        "primaryImage":  "/images/intel_i9_14900k.jpg",
-        "thumbnail":  "/images/intel_i9_14900k.jpg",
+        "primaryImage":  "https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off",
+        "thumbnail":  "https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off",
         "images":  [
-                       "/images/intel_i9_14900k.jpg"
+                       "https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off"
                    ],
         "specifications":  {
                                "Processor":  "Intel Core i9-14900K",
@@ -25372,7 +25372,7 @@
         "isFeatured":  true,
         "isActive":  true,
         "approvalStatus":  "APPROVED",
-        "image":  "/images/intel_i9_14900k.jpg"
+        "image":  "https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off"
     },
     {
         "id":  "prod_cpu_7950x",
@@ -25461,10 +25461,10 @@
         "currency":  "AED",
         "stock":  25,
         "lowStockThreshold":  5,
-        "primaryImage":  "/images/samsung_990_pro.jpg",
-        "thumbnail":  "/images/samsung_990_pro.jpg",
+        "primaryImage":  "https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$",
+        "thumbnail":  "https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$",
         "images":  [
-                       "/images/samsung_990_pro.jpg"
+                       "https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$"
                    ],
         "specifications":  {
                                "Capacity":  "4TB",
@@ -25475,7 +25475,7 @@
         "isFeatured":  true,
         "isActive":  true,
         "approvalStatus":  "APPROVED",
-        "image":  "/images/samsung_990_pro.jpg"
+        "image":  "https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$"
     },
     {
         "id":  "prod_srv_r760",

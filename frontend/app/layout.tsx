@@ -48,6 +48,13 @@ export const metadata: Metadata = {
   keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'UAE electronics'],
   authors: [{ name: 'NexTech Systems' }],
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  icons: {
+    icon: [
+      { url: '/favicon.ico?v=3', type: 'image/x-icon' },
+      { url: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
   openGraph: {
     title: 'NexTech Systems - Enterprise Computer & Technology Platform',
     description: 'B2B/B2C computer hardware and technology commerce platform with real-time compatibility matrix and dynamic multi-currency pricing.',

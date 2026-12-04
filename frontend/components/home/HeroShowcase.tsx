@@ -19,6 +19,18 @@ import {
 } from 'lucide-react';
 import { getAuthenticProductImage, DEFAULT_PRODUCT_PLACEHOLDER } from '@/lib/product-image-url';
 
+// Keep curated highlights consistent across deployments and use vendor-provided artwork.
+const MANUFACTURER_HERO_IMAGES: Record<string, string> = {
+  hero_gpu: 'https://dlcdnwebimgs.asus.com/gain/EFF9D6D8-2F6C-4E76-989F-E5DB594052BA/w1000/h732',
+  hero_cpu: 'https://intelcorp.scene7.com/is/image/intelcorp/intel-core-i9-badge-1920x1080:1080-1080?fmt=png8-alpha&dpr=off',
+  hero_server: '/products/dell-r760.webp',
+  hero_ssd: 'https://images.samsung.com/is/image/samsung/p6pim/us/mz-v9p4t0b-am/gallery/us-nvme-ssd-mz-v9p4t0b-am-----pro---tb-ssd-nvme--m---black-551140993?$product-details-jpg$',
+};
+
+const handleProductImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  event.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
+};
+
 interface HeroShowcaseProps {
   products: Product[];
   highlights?: HeroHighlight[];
@@ -140,9 +152,13 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
   const currentPrice = matchedProduct?.salePrice || matchedProduct?.price || currentHighlight.defaultPrice;
   const originalPrice = matchedProduct?.compareAtPrice || (matchedProduct?.salePrice ? matchedProduct?.price : currentPrice + 400);
   const stockCount = matchedProduct?.stock || 25;
-  const resolvedImage = matchedProduct
-    ? getAuthenticProductImage(matchedProduct)
-    : (currentHighlight.defaultImage || DEFAULT_PRODUCT_PLACEHOLDER);
+  const manufacturerImage = MANUFACTURER_HERO_IMAGES[currentHighlight.id];
+  const productImage = matchedProduct ? getAuthenticProductImage(matchedProduct) : DEFAULT_PRODUCT_PLACEHOLDER;
+  const resolvedImage = manufacturerImage
+    ? getAuthenticProductImage({ image: manufacturerImage })
+    : productImage !== DEFAULT_PRODUCT_PLACEHOLDER
+      ? productImage
+      : getAuthenticProductImage({ image: currentHighlight.defaultImage });
 
   const convertedCurrent = convertPrice(currentPrice);
   const formattedCurrentAmount = convertedCurrent.toLocaleString('en-US', {
@@ -372,6 +388,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                     key={selectedTabId}
                     src={resolvedImage}
                     alt={displayName}
+                    onError={handleProductImageError}
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{
                       opacity: 1,
@@ -598,6 +615,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
               <img
                 src={resolvedImage}
                 alt={displayName}
+                onError={handleProductImageError}
                 className="max-w-full max-h-full object-contain filter drop-shadow-[0_30px_60px_rgba(0,0,0,0.85)]"
               />
             </motion.div>
