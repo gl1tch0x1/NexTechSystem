@@ -109,7 +109,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!isLoading) {
       if (!user || (role !== 'ADMIN' && role !== 'PRODUCT_EDITOR')) {
-        router.push('/login');
+        // Preserve the intended destination so sign-in returns here instead of
+        // dropping the administrator on an unrelated page.
+        const target = pathname?.startsWith('/admin')
+          ? `/login?redirect=${encodeURIComponent(pathname)}`
+          : '/login';
+        router.replace(target);
         return;
       }
       if (role === 'PRODUCT_EDITOR') {

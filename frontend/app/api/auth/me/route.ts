@@ -76,7 +76,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (upstream.status === 404 || upstream.status === 502 || upstream.status === 503 || upstream.status === 504) {
+    // A throttled upstream is a temporary outage, not an invalid session.
+    // Surfacing it as 503 keeps the signed-in shell mounted instead of forcing
+    // the browser back to the login form.
+    if (upstream.status === 404 || upstream.status === 429 || upstream.status === 502 || upstream.status === 503 || upstream.status === 504) {
       return NextResponse.json(
         { success: false, error: { code: 'AUTH_SERVICE_UNAVAILABLE', message: 'Unable to verify session right now. Please try again.' } },
         { status: 503 }

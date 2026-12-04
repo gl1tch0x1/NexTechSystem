@@ -58,6 +58,48 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Read the claims of a session token so a page reload can render the signed-in
+ * shell immediately. This is UI hydration only: the API still verifies the
+ * signature and remains authoritative for every protected operation, and a
+ * definitive rejection calls logout().
+ */
+function decodeSessionClaims(token: string): User | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(padded));
+    if (!claims || typeof claims.id !== 'string' || !claims.id) return null;
+    if (typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now()) return null;
+
+    const role: UserRole =
+      claims.role === 'ADMIN' ||
+      claims.role === 'PRODUCT_EDITOR' ||
+      claims.role === 'RESELLER' ||
+      claims.role === 'CUSTOMER'
+        ? claims.role
+        : 'CUSTOMER';
+    const email = typeof claims.email === 'string' ? claims.email : '';
+    const handle = email ? email.split('@')[0] : 'user';
+
+    return {
+      id: claims.id,
+      email,
+      role,
+      name: handle,
+      username: handle,
+      addresses: [],
+      isActive: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [reseller, setReseller] = useState<Reseller | null>(null);
@@ -67,7 +109,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pendingLogout = useRef<Promise<unknown>>(Promise.resolve());
   const pendingAuthentication = useRef<Promise<unknown>>(Promise.resolve());
 
-  const fetchCurrentUser = async (authToken: string, revision = sessionRevision.current): Promise<{ user: User; reseller: Reseller | null } | null> => {
+  const fetchCurrentUser = async (
+    authToken: string,
+    revision = sessionRevision.current,
+    fallbackUser?: User,
+  ): Promise<{ user: User; reseller: Reseller | null } | null> => {
     if (revision !== sessionRevision.current) return null;
     if (authToken.startsWith('demo_token_')) {
       return null;
@@ -100,7 +146,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       console.warn('[Auth] Session verification failed; server database remains authoritative.', err);
-      return null;
+      // A temporary API outage (429/5xx/network) must not erase a session the
+      // browser already holds. Keep the caller-supplied profile when present.
+      return fallbackUser ? { user: fallbackUser, reseller: null } : null;
     }
   };
 
@@ -108,6 +156,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const savedToken = localStorage.getItem('auth_token');
     if (savedToken) {
       setToken(savedToken);
+      // Render the signed-in shell right away instead of flashing the login
+      // form while /auth/me is in flight or briefly unavailable.
+      const provisional = decodeSessionClaims(savedToken);
+      if (provisional) setUser(provisional);
       fetchCurrentUser(savedToken)
         .catch((err) => {
           console.warn('[Auth] Initial session verification failed.', err);
@@ -151,7 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(res.user);
 
       // Password sessions belong solely to the backend; Firebase is used for Google Sign-In.
-      const profile = await fetchCurrentUser(res.token, revision);
+      const profile = await fetchCurrentUser(res.token, revision, res.user);
       if (!profile) throw new Error('Unable to verify your session. Please sign in again.');
       return profile;
     } finally {
@@ -206,7 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const profile = await fetchCurrentUser(res.token, revision);
+      const profile = await fetchCurrentUser(res.token, revision, res.user);
       if (!profile) throw new Error('Unable to verify your session. Please sign in again.');
       return profile;
     } finally {
@@ -238,7 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('auth_token', res.token);
       setToken(res.token);
       setUser(res.user);
-      const profile = await fetchCurrentUser(res.token, revision);
+      const profile = await fetchCurrentUser(res.token, revision, res.user);
       if (!profile) throw new Error('Unable to verify your session. Please sign in again.');
       return profile;
     } finally {

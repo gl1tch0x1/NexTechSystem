@@ -11,7 +11,12 @@ test('admin access is authenticated and limited by role', async (t) => {
   process.env.NODE_ENV = 'test';
   process.env.JWT_SECRET = 'frontend-security-test-secret-at-least-32-chars';
   process.env.API_PROXY_TARGET = 'https://backend.test';
-  const { authorizeActiveRequestRoles, authorizeRequestRoles, createJwtToken, proxyToBackend } = await import('../lib/proxy-helper');
+  const {
+    authorizeActiveRequestRoles,
+    authorizeRequestRoles,
+    createJwtToken,
+    proxyToBackend,
+  } = await import('../lib/proxy-helper');
   const { proxy } = await import('../proxy');
 
   await t.test('rejects missing, malformed, and non-admin API credentials', async () => {
@@ -77,6 +82,54 @@ test('admin access is authenticated and limited by role', async (t) => {
     assert.equal(response.status, 401);
 
     assert.notEqual(authorizeRequestRoles(request('/api/admin/admins')), null);
+  });
+
+  await t.test('forwards local admin requests to the default backend port when omitted', async () => {
+    const token = createJwtToken({
+      id: 'admin-1',
+      email: 'admin@example.invalid',
+      role: 'ADMIN',
+    });
+    const originalFetch = globalThis.fetch;
+    const originalTarget = process.env.API_PROXY_TARGET;
+    const originalNodeEnv = process.env.NODE_ENV;
+    const originalVercel = process.env.VERCEL;
+    let forwardedUrl = '';
+    let forwardedMethod = '';
+
+    try {
+      process.env.NODE_ENV = 'development';
+      delete process.env.VERCEL;
+      process.env.API_PROXY_TARGET = 'http://localhost/';
+      globalThis.fetch = async (input, init) => {
+        forwardedUrl = String(input);
+        forwardedMethod = init?.method || '';
+        return Response.json({ success: true, data: [] });
+      };
+
+      const postRequest = new NextRequest('https://nextech.test/api/admin/admins', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+        },
+        body: JSON.stringify({}),
+      });
+      const response = await proxyToBackend(postRequest, '/admin/admins');
+
+      assert.equal(response.status, 200);
+      assert.equal(forwardedUrl, 'http://localhost:5000/api/admin/admins');
+      assert.equal(forwardedMethod, 'POST');
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalTarget === undefined) delete process.env.API_PROXY_TARGET;
+      else process.env.API_PROXY_TARGET = originalTarget;
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+      if (originalVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = originalVercel;
+    }
   });
 
   await t.test('requires the backend to confirm the current active account and role', async () => {

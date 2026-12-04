@@ -90,6 +90,27 @@ export function verifyVaultToken(token: string): any[] {
   return Array.isArray(decoded?.admins) ? decoded.admins : [];
 }
 
+function normalizeBackendApiUrl(candidate: string): string {
+  const clean = candidate.replace(/\/$/, '').replace(/\/api$/, '');
+  try {
+    const url = new URL(clean);
+    const authority = clean.match(/^https?:\/\/([^/?#]*)/i)?.[1] || '';
+    const hostAndPort = authority.split('@').pop() || '';
+    const hasExplicitPort = hostAndPort.startsWith('[')
+      ? /^\[[^\]]+\]:\d+$/.test(hostAndPort)
+      : /:\d+$/.test(hostAndPort);
+    const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
+    if (url.protocol === 'http:' && isLocal && !hasExplicitPort) {
+      url.port = '5000';
+    }
+
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    return clean;
+  }
+}
+
 export function getBackendApiUrl(): string {
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
   const candidate =
@@ -100,11 +121,52 @@ export function getBackendApiUrl(): string {
   if (candidate) {
     const isLocal = candidate.includes('localhost') || candidate.includes('127.0.0.1');
     if (!isLocal || !isProd) {
-      return candidate.replace(/\/$/, '').replace(/\/api$/, '');
+      return normalizeBackendApiUrl(candidate);
     }
   }
 
   return isProd ? 'https://api.nextechsystem.com' : 'http://localhost:5000';
+}
+
+interface CachedSessionRole {
+  role: string | null;
+  expiresAt: number;
+}
+
+/**
+ * The storefront and the API currently use separate JWT keys, so verifying a
+ * session requires one round-trip to the API. Every admin page, poll and proxy
+ * request used to repeat that round-trip, which exhausted the API rate limit
+ * and intermittently logged administrators out. Cache the result briefly per
+ * session token; the API remains the authority when the cache expires.
+ */
+const AUTHORITATIVE_ROLE_TTL_MS = 5 * 60 * 1000;
+const AUTHORITATIVE_ROLE_CACHE_LIMIT = 500;
+const authoritativeRoleCache = new Map<string, CachedSessionRole>();
+
+function sessionCacheKey(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function readCachedSessionRole(token: string): string | null | undefined {
+  const cached = authoritativeRoleCache.get(sessionCacheKey(token));
+  if (!cached) return undefined;
+  if (cached.expiresAt <= Date.now()) {
+    authoritativeRoleCache.delete(sessionCacheKey(token));
+    return undefined;
+  }
+  return cached.role;
+}
+
+function writeCachedSessionRole(token: string, role: string | null): void {
+  if (authoritativeRoleCache.size >= AUTHORITATIVE_ROLE_CACHE_LIMIT) {
+    const oldest = authoritativeRoleCache.keys().next().value;
+    if (oldest) authoritativeRoleCache.delete(oldest);
+  }
+  authoritativeRoleCache.set(sessionCacheKey(token), {
+    role,
+    expiresAt: Date.now() + AUTHORITATIVE_ROLE_TTL_MS,
+  });
 }
 
 /** Resolve API-issued roles when the frontend and API use separate JWT keys. */
@@ -113,6 +175,10 @@ export async function resolveAuthoritativeSessionRole(
 ): Promise<{ role: string | null; unavailable: boolean }> {
   if (!token || token.split('.').length !== 3) {
     return { role: null, unavailable: false };
+  }
+  const cached = readCachedSessionRole(token);
+  if (cached !== undefined) {
+    return { role: cached, unavailable: false };
   }
   const url = `${getBackendApiUrl()}/api/auth/me`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -123,18 +189,19 @@ export async function resolveAuthoritativeSessionRole(
         signal: AbortSignal.timeout(8000),
       });
       if (response.status === 401 || response.status === 403) {
+        writeCachedSessionRole(token, null);
         return { role: null, unavailable: false };
       }
       if (!response.ok) {
-        if (response.status >= 500 && attempt === 0) continue;
-        return { role: null, unavailable: response.status >= 500 };
+        const transient = response.status === 429 || response.status >= 500;
+        if (transient && attempt === 0) continue;
+        return { role: null, unavailable: transient };
       }
       const payload = await response.json();
       const role = payload?.data?.user?.role;
-      return {
-        role: role === 'ADMIN' || role === 'PRODUCT_EDITOR' ? role : null,
-        unavailable: false,
-      };
+      const resolved = role === 'ADMIN' || role === 'PRODUCT_EDITOR' ? role : null;
+      if (resolved) writeCachedSessionRole(token, resolved);
+      return { role: resolved, unavailable: false };
     } catch {
       if (attempt === 0) continue;
       return { role: null, unavailable: true };

@@ -3,15 +3,15 @@ import test from 'node:test';
 import type { Db } from 'mongodb';
 import { syncAllBundledDataToMongo } from '../lib/mongodb';
 
-test('bundled user sync does not overwrite existing password hashes', async () => {
-  let userOperations: any[] = [];
+test('bundled bootstrap never writes users because MongoDB is authoritative', async () => {
+  let userWrites = 0;
   const collections: Record<string, any> = {
     deleted_admins: {
       find: () => ({ toArray: async () => [] }),
     },
     users: {
-      bulkWrite: async (operations: any[]) => {
-        userOperations = operations;
+      bulkWrite: async () => {
+        userWrites++;
         return { upsertedCount: 0, modifiedCount: 0 };
       },
     },
@@ -23,11 +23,8 @@ test('bundled user sync does not overwrite existing password hashes', async () =
     collection: (name: string) => collections[name],
   } as unknown as Db;
 
-  await syncAllBundledDataToMongo(db);
+  const result = await syncAllBundledDataToMongo(db);
 
-  assert.ok(userOperations.length > 0);
-  for (const operation of userOperations) {
-    assert.ok(operation.updateOne.update.$setOnInsert.passwordHash);
-    assert.equal(operation.updateOne.update.$set?.passwordHash, undefined);
-  }
+  assert.equal(userWrites, 0, 'bundled user data must never overwrite the authoritative user collection');
+  assert.equal(result.usersSynced, 0);
 });

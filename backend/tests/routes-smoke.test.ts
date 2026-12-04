@@ -240,6 +240,7 @@ test('every declared backend route: anonymous dispatch and authenticated GET smo
     JWT_SECRET: 'route-test-key',
     ENABLE_MONGODB: 'false',
     CLOUDFLARE_SECURITY_ENABLED: 'false',
+    ALLOWED_ORIGINS: 'http://localhost:3000',
     ALLOW_DEV_OTP: 'true',
     ALLOW_DEV_WEBHOOK_BYPASS: 'true',
   });
@@ -271,8 +272,35 @@ test('every declared backend route: anonymous dispatch and authenticated GET smo
   await new Promise<void>(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const token = jwt.sign({ id: 'audit_admin', email: 'admin@example.invalid', role: 'ADMIN' }, process.env.JWT_SECRET!);
+  const testAdminEmail = 'co-admin@example.invalid';
+  const testAdminPassword = 'Test-Only-Password-123!';
 
   try {
+    const createdAdminResponse = await fetch(`${base}/api/admin/admins`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:3000',
+      },
+      body: JSON.stringify({
+        name: 'Temporary Co-Administrator',
+        email: testAdminEmail,
+        username: 'co_admin',
+        password: testAdminPassword,
+      }),
+    });
+    const createdAdminText = await createdAdminResponse.text();
+    assert.equal(createdAdminResponse.status, 201, createdAdminText.slice(0, 220));
+    const createdAdminPayload = JSON.parse(createdAdminText);
+    assert.equal(createdAdminPayload.data.role, 'ADMIN');
+    assert.ok(createdAdminPayload.data.id);
+    assert.equal('passwordHash' in createdAdminPayload.data, false);
+
+    const persistedAdmin = await userRepository.findById(createdAdminPayload.data.id);
+    assert.ok(persistedAdmin?.passwordHash);
+    assert.notEqual(persistedAdmin?.passwordHash, testAdminPassword);
+
     for (const route of DECLARED_ROUTES) {
       const url = route.path.replace(/:\w+/g, 'missing-audit-id');
       await t.test(`${route.method} ${route.path}`, async () => {
@@ -301,6 +329,17 @@ test('every declared backend route: anonymous dispatch and authenticated GET smo
                 admin.id === 'audit_admin' && admin.role === 'ADMIN'
               ),
               'administrator roster includes the authenticated administrator'
+            );
+            assert.ok(
+              payload.data.some((admin: { email: string; role: string }) =>
+                admin.email === testAdminEmail && admin.role === 'ADMIN'
+              ),
+              'administrator roster includes the newly created administrator'
+            );
+            assert.equal(
+              payload.data.some((admin: { passwordHash?: string }) => 'passwordHash' in admin),
+              false,
+              'administrator roster never exposes password hashes'
             );
           }
         }

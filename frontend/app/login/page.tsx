@@ -440,15 +440,17 @@ function AuthContent() {
 
   const handleRoleRedirect = (authenticatedUser: any, resellerData: any) => {
     const redirectParam = searchParams.get('redirect');
-    if (redirectParam && redirectParam.startsWith('/')) {
+    // Only same-origin absolute paths; reject protocol-relative "//host" open redirects.
+    if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
       router.push(redirectParam);
       return;
     }
-    if (authenticatedUser.role === 'ADMIN') {
+    const role = String(authenticatedUser?.role || '').toUpperCase();
+    if (role === 'ADMIN') {
       router.push('/admin');
-    } else if (authenticatedUser.role === 'PRODUCT_EDITOR') {
+    } else if (role === 'PRODUCT_EDITOR') {
       router.push('/admin/products');
-    } else if (authenticatedUser.role === 'RESELLER' && (resellerData?.resellerCode || authenticatedUser.resellerId)) {
+    } else if (role === 'RESELLER' && (resellerData?.resellerCode || authenticatedUser.resellerId)) {
       router.push(`/reseller/${resellerData?.resellerCode || authenticatedUser.username}/dashboard`);
     } else {
       router.push('/account');

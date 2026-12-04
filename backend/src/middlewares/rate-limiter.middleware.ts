@@ -1,14 +1,48 @@
-import { rateLimit, RateLimitRequestHandler } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator, RateLimitRequestHandler } from 'express-rate-limit';
+import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { Request } from 'express';
+import { ENV } from '../config/env.js';
 import { getClientIp } from './cloudflare-security.middleware.js';
 
 const isDevOrTest = process.env.NODE_ENV === 'test' || process.env.NODE_ENV !== 'production';
 
+/** Short, non-reversible fingerprint so raw session tokens are never kept as limiter keys. */
+const fingerprintToken = (token: string): string =>
+  crypto.createHash('sha256').update(token).digest('hex').slice(0, 40);
+
 /**
- * Standard key generator utilizing Cloudflare real client IP
+ * Credential endpoints must always be keyed by the caller's real IP. Keying them
+ * by a caller-supplied token would let an attacker rotate tokens to bypass
+ * brute-force protection.
  */
-const customKeyGenerator = (req: Request): string => {
-  return getClientIp(req);
+const ipKeyGeneratorFor = (req: Request): string => ipKeyGenerator(getClientIp(req));
+
+/**
+ * The storefront runs on Vercel and proxies every browser request to this API
+ * from a small pool of server egress IPs. Keying every request by IP makes all
+ * visitors share one bucket and locks the whole store out (HTTP 429). Use the
+ * authenticated session as the bucket for bearer-authenticated requests, and
+ * fall back to the client IP for anonymous traffic.
+ */
+const sessionOrIpKeyGenerator = (req: Request): string => {
+  const authorization = req.headers.authorization;
+  const bearer = typeof authorization === 'string'
+    ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim()
+    : undefined;
+  if (bearer && bearer.split('.').length === 3) {
+    try {
+      // Only a genuinely signed session may claim its own bucket; otherwise a
+      // caller could rotate made-up tokens to dodge the shared IP limit.
+      const decoded = jwt.verify(bearer, ENV.JWT_SECRET, { algorithms: ['HS256'] }) as any;
+      if (decoded && typeof decoded.id === 'string' && !decoded.mfaPending) {
+        return `session:${fingerprintToken(bearer)}`;
+      }
+    } catch {
+      // Invalid/expired token: fall back to the client IP bucket.
+    }
+  }
+  return `ip:${ipKeyGeneratorFor(req)}`;
 };
 
 const isLocalhost = (req: Request): boolean => {
@@ -21,11 +55,11 @@ const isLocalhost = (req: Request): boolean => {
  */
 export const apiLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: isDevOrTest ? 50000 : 300,
+  limit: isDevOrTest ? 50000 : 1000,
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: sessionOrIpKeyGenerator,
   message: {
     success: false,
     error: {
@@ -41,11 +75,13 @@ export const apiLimiter: RateLimitRequestHandler = rateLimit({
  */
 export const authLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: isDevOrTest ? 10000 : 60,
+  // Credential attempts are always bucketed per real IP. Per-account lockout
+  // (5 failures) plus the brute-force guard still block credential stuffing.
+  limit: isDevOrTest ? 10000 : 300,
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: ipKeyGeneratorFor,
   message: {
     success: false,
     error: {
@@ -61,11 +97,11 @@ export const authLimiter: RateLimitRequestHandler = rateLimit({
  */
 export const walletLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: isDevOrTest ? 10000 : 60,
+  limit: isDevOrTest ? 10000 : 120,
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: sessionOrIpKeyGenerator,
   message: {
     success: false,
     error: {
@@ -85,7 +121,7 @@ export const securityLimiter: RateLimitRequestHandler = rateLimit({
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: ipKeyGeneratorFor,
   message: {
     success: false,
     error: {
@@ -104,7 +140,7 @@ export const orderLimiter: RateLimitRequestHandler = rateLimit({
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: sessionOrIpKeyGenerator,
   message: {
     success: false,
     error: {
@@ -123,7 +159,7 @@ export const resellerLimiter: RateLimitRequestHandler = rateLimit({
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: sessionOrIpKeyGenerator,
   message: {
     success: false,
     error: {
@@ -142,7 +178,7 @@ export const adminLimiter: RateLimitRequestHandler = rateLimit({
   skip: (req) => isDevOrTest && isLocalhost(req),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: customKeyGenerator,
+  keyGenerator: sessionOrIpKeyGenerator,
   message: {
     success: false,
     error: {
