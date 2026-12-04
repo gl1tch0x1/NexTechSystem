@@ -116,20 +116,18 @@ export async function DELETE(request: NextRequest) {
         } catch {}
         return upstreamRes;
       }
-      if (upstreamRes.status !== 503) {
-        return upstreamRes;
-      }
+      return upstreamRes;
     } catch {}
 
-    deleteCatalogProduct(id, { persist: false });
-    try {
-      revalidatePath('/products');
-      revalidatePath('/');
-      revalidatePath(`/products/${id}`);
-    } catch {}
     return Response.json(
-      { success: true, message: 'Product deleted successfully.', source: 'authoritative_catalog_sync' },
-      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+      {
+        success: false,
+        error: {
+          code: 'BACKEND_SERVICE_UNAVAILABLE',
+          message: 'The product could not be deleted because the product service is unavailable. Please try again.',
+        },
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
     );
   }
   return Response.json(

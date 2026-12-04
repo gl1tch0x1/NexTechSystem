@@ -42,8 +42,27 @@ export class InventoryService {
     items: Array<{ productId: string; quantity: number; variantId?: string; locationId?: string }>
   ): Promise<boolean> {
     return dbStore.runTransaction(async () => {
-      // First pass: verify all items have sufficient stock (unless backorders allowed)
+      const aggregated = new Map<string, { productId: string; variantId?: string; locationId?: string; quantity: number }>();
       for (const item of items) {
+        const key = `${item.productId}|${item.variantId || ''}|${item.locationId || ''}`;
+        const existing = aggregated.get(key);
+        if (existing) existing.quantity += item.quantity;
+        else aggregated.set(key, { ...item });
+      }
+      const stockAggregates = new Map<string, { productId: string; variantId?: string; quantity: number }>();
+      for (const item of items) {
+        const key = `${item.productId}|${item.variantId || ''}`;
+        const existing = stockAggregates.get(key);
+        if (existing) existing.quantity += item.quantity;
+        else stockAggregates.set(key, {
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+        });
+      }
+
+      // First pass: verify aggregated quantities have sufficient stock (unless backorders allowed)
+      for (const item of stockAggregates.values()) {
         const product = await productRepository.findById(item.productId);
         if (!product) {
           throw new Error(`Product not found: ${item.productId}`);
@@ -64,8 +83,8 @@ export class InventoryService {
         }
       }
 
-      // Second pass: decrement stock for variants, parent products, and locations
-      for (const item of items) {
+      // Second pass: decrement stock once per aggregated product/variant/location
+      for (const item of aggregated.values()) {
         const product = await productRepository.findById(item.productId);
         if (!product) continue;
 

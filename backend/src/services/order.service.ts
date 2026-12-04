@@ -40,6 +40,64 @@ export interface CreateOrderDTO {
 }
 
 export class OrderService {
+  private async restockItemsAtomically(items: OrderItem[]): Promise<void> {
+    const restocked: OrderItem[] = [];
+    try {
+      for (const item of items) {
+        const updated = await inventoryService.restock(
+          item.productId,
+          item.quantity,
+          item.variantId
+        );
+        if (!updated) {
+          throw new Error(`Inventory restock failed because product ${item.productId} was not found.`);
+        }
+        restocked.push(item);
+      }
+    } catch (error) {
+      const rollbackErrors: string[] = [];
+      for (const item of restocked.reverse()) {
+        try {
+          await inventoryService.deductStock([{
+            productId: item.productId,
+            quantity: item.quantity,
+            variantId: item.variantId,
+          }]);
+        } catch (rollbackError) {
+          rollbackErrors.push(
+            `${item.productId}: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`
+          );
+        }
+      }
+      if (rollbackErrors.length > 0) {
+        throw new Error(
+          `Inventory restock failed (${error instanceof Error ? error.message : String(error)}); rollback failed: ${rollbackErrors.join('; ')}`
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async deductRestockedItemsForRollback(items: OrderItem[]): Promise<void> {
+    const rollbackErrors: string[] = [];
+    for (const item of [...items].reverse()) {
+      try {
+        await inventoryService.deductStock([{
+          productId: item.productId,
+          quantity: item.quantity,
+          variantId: item.variantId,
+        }]);
+      } catch (rollbackError) {
+        rollbackErrors.push(
+          `${item.productId}: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`
+        );
+      }
+    }
+    if (rollbackErrors.length > 0) {
+      throw new Error(`Inventory rollback failed: ${rollbackErrors.join('; ')}`);
+    }
+  }
+
   async createOrder(dto: CreateOrderDTO): Promise<Order> {
     if (!dto.items || dto.items.length === 0) {
       throw new Error('Order must contain at least one item');
@@ -93,7 +151,18 @@ export class OrderService {
 
     return dbStore.runTransaction(async () => {
       // 4. Atomic verify stock availability under transaction lock (eliminates TOCTOU race conditions)
+      const aggregatedStockRequests = new Map<string, { productId: string; quantity: number; variantId?: string }>();
       for (const item of dto.items) {
+        const key = `${item.productId}|${item.variantId || ''}`;
+        const existing = aggregatedStockRequests.get(key);
+        if (existing) existing.quantity += item.quantity;
+        else aggregatedStockRequests.set(key, {
+          productId: item.productId,
+          quantity: item.quantity,
+          variantId: item.variantId,
+        });
+      }
+      for (const item of aggregatedStockRequests.values()) {
         const { available, currentStock, allowsBackorder } = await inventoryService.checkStock(
           item.productId,
           item.quantity,
@@ -580,40 +649,32 @@ export class OrderService {
       throw new Error(`Order #${order.orderNumber} is in '${order.orderStatus}' status and cannot be rejected.`);
     }
 
-    // 1. Restock inventory for items
-    for (const item of order.items) {
-      try {
-        await inventoryService.restock(item.productId, item.quantity, item.variantId);
-      } catch (err) {
-        console.error('[OrderService] Restock failed for product:', String(item.productId).replace(/\n|\r/g, ''), err);
+    return dbStore.runTransaction(async () => {
+      await this.restockItemsAtomically(order.items);
+
+      const rejectionNote = reason || `Order rejected by administrator via ${channel}. Reserved inventory stock restored.`;
+      const newHistory = [
+        ...order.statusHistory,
+        {
+          status: 'CANCELLED' as OrderStatus,
+          note: rejectionNote,
+          timestamp: new Date().toISOString(),
+          updatedBy: approverId || `CHATOPS_${channel}`,
+        },
+      ];
+
+      const updated = await orderRepository.update(order.id, {
+        orderStatus: 'CANCELLED',
+        statusHistory: newHistory,
+        updatedAt: new Date().toISOString(),
+      });
+
+      if (!updated) {
+        await this.deductRestockedItemsForRollback(order.items);
+        throw new Error(`Failed to update order status for ${orderId}`);
       }
-    }
 
-
-
-    const rejectionNote = reason || `Order rejected by administrator via ${channel}. Reserved inventory stock restored.`;
-    const newHistory = [
-      ...order.statusHistory,
-      {
-        status: 'CANCELLED' as OrderStatus,
-        note: rejectionNote,
-        timestamp: new Date().toISOString(),
-        updatedBy: approverId || `CHATOPS_${channel}`,
-      },
-    ];
-
-    const updated = await orderRepository.update(order.id, {
-      orderStatus: 'CANCELLED',
-      statusHistory: newHistory,
-      updatedAt: new Date().toISOString(),
-    });
-
-    if (!updated) {
-      throw new Error(`Failed to update order status for ${orderId}`);
-    }
-
-    // Audit log
-    await auditService.log({
+      await auditService.log({
       userId: approverId || 'system_chatops',
       userEmail: approverId ? ENV.ADMIN_DEFAULT_EMAIL : 'chatops@nextech.com',
       userRole: 'ADMIN',
@@ -626,9 +687,10 @@ export class OrderService {
         approverId,
         reason: rejectionNote,
       },
-    });
+      });
 
-    return updated;
+      return updated;
+    });
   }
 
   /**
@@ -655,22 +717,23 @@ export class OrderService {
 
     return dbStore.runTransaction(async () => {
       // 1. Restock inventory for items atomically
-      for (const item of order.items) {
-        try {
-          await inventoryService.restock(item.productId, item.quantity, item.variantId);
-        } catch (err) {
-          console.error('[OrderService] Restock failed for product:', String(item.productId).replace(/\n|\r/g, ''), err);
-        }
-      }
+      await this.restockItemsAtomically(order.items);
 
       // 2. Refund wallet deduction if wallet was used
+      let walletRefunded = false;
       if (order.walletAmountUsed && order.walletAmountUsed > 0) {
-        await walletService.creditWallet({
-          userId: order.userId,
-          amount: order.walletAmountUsed,
-          referenceId: order.id,
-          reason: `Wallet refund for cancelled order #${order.orderNumber}`,
-        }).catch(() => {});
+        try {
+          await walletService.creditWallet({
+            userId: order.userId,
+            amount: order.walletAmountUsed,
+            referenceId: order.id,
+            reason: `Wallet refund for cancelled order #${order.orderNumber}`,
+          });
+          walletRefunded = true;
+        } catch (error) {
+          await this.deductRestockedItemsForRollback(order.items);
+          throw error;
+        }
       }
 
       const cancellationNote = reason || `Order cancelled by ${actorRole.toLowerCase()}. Reserved warehouse inventory restored.`;
@@ -691,6 +754,15 @@ export class OrderService {
       });
 
       if (!updated) {
+        await this.deductRestockedItemsForRollback(order.items);
+        if (walletRefunded) {
+          await walletService.debitWallet({
+            userId: order.userId,
+            amount: order.walletAmountUsed,
+            referenceId: order.id,
+            reason: `Rollback wallet refund for failed cancellation of order #${order.orderNumber}`,
+          });
+        }
         throw new Error(`Failed to update order status for ${orderId}`);
       }
 
@@ -735,45 +807,49 @@ export class OrderService {
       );
 
       if (isInStoreExpired || isOnlineExpired) {
-        for (const item of order.items) {
-          try {
-            await inventoryService.restock(item.productId, item.quantity, item.variantId);
-          } catch (err) {
-            console.error('[OrderService] Restock failed for expired hold:', item.productId, err);
-          }
-        }
-
         const expiryReason = isInStoreExpired
           ? 'In-store showroom pickup reservation expired after 48 hours. Inventory hold released automatically.'
           : 'Online checkout session expired after 60 minutes without payment authorization. Inventory hold released.';
 
-        const newHistory = [
-          ...order.statusHistory,
-          {
-            status: 'CANCELLED' as OrderStatus,
-            note: expiryReason,
-            timestamp: nowIso,
-            updatedBy: 'SYSTEM_EXPIRY_CRON',
-          },
-        ];
-
-        await orderRepository.update(order.id, {
-          orderStatus: 'CANCELLED',
-          statusHistory: newHistory,
-          updatedAt: nowIso,
-        });
-
-        await auditService.log({
-          userId: 'system',
-          userEmail: 'system@nextech.com',
-          userRole: 'ADMIN',
-          action: 'ORDER_EXPIRED_RESTOCKED',
-          resource: 'orders',
-          resourceId: order.id,
-          details: { orderNumber: order.orderNumber, reason: expiryReason },
-        });
-
-        releasedCount++;
+        try {
+          await dbStore.runTransaction(async () => {
+            await this.restockItemsAtomically(order.items);
+            const newHistory = [
+              ...order.statusHistory,
+              {
+                status: 'CANCELLED' as OrderStatus,
+                note: expiryReason,
+                timestamp: nowIso,
+                updatedBy: 'SYSTEM_EXPIRY_CRON',
+              },
+            ];
+            const updated = await orderRepository.update(order.id, {
+              orderStatus: 'CANCELLED',
+              statusHistory: newHistory,
+              updatedAt: nowIso,
+            });
+            if (!updated) {
+              await this.deductRestockedItemsForRollback(order.items);
+              throw new Error(`Failed to cancel expired order ${order.id}`);
+            }
+            await auditService.log({
+              userId: 'system',
+              userEmail: 'system@nextech.com',
+              userRole: 'ADMIN',
+              action: 'ORDER_EXPIRED_RESTOCKED',
+              resource: 'orders',
+              resourceId: order.id,
+              details: { orderNumber: order.orderNumber, reason: expiryReason },
+            });
+          });
+          releasedCount++;
+        } catch (err) {
+          console.error(
+            '[OrderService] Failed to release expired hold for order:',
+            String(order.id).replace(/\r|\n/g, ''),
+            err
+          );
+        }
       }
     }
     return releasedCount;

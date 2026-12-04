@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 import {
   proxyToBackend,
-  hashPassword,
   authorizeAuthoritativeRequestRoles,
 } from '@/lib/proxy-helper';
 import { getMongoDb } from '@/lib/mongodb';
@@ -127,86 +125,29 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const newEditor = {
-    id: `user_editor_${crypto.randomUUID().slice(0, 8)}`,
-    name: cleanName,
-    email: cleanEmail,
-    username: cleanUsername,
-    role: 'PRODUCT_EDITOR',
-    phone: phone ? String(phone).trim() : '',
-    addresses: [],
-    passwordHash: hashPassword(password),
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  const upstream = await proxyToBackend(request, '/admin/editors', {
+      body: JSON.stringify({
+        name: cleanName,
+        email: cleanEmail,
+        username: cleanUsername,
+        password,
+        phone: phone ? String(phone).trim() : '',
+      }),
+  });
+  if (!upstream.ok) return upstream;
 
-  // 1. Authoritative direct insert into MongoDB Atlas 'users' collection
   try {
     const db = await getMongoDb();
     if (db) {
-      const usersCol = db.collection('users');
-
-      // Verify email uniqueness
-      const existingUser = await usersCol.findOne({
-        $or: [{ email: cleanEmail }, { username: cleanUsername }],
+      await db.collection('deleted_editors').deleteMany({
+        $or: [
+          { target: cleanEmail },
+          { email: cleanEmail },
+          { target: cleanUsername },
+        ],
       });
-      if (existingUser && existingUser.id !== newEditor.id) {
-        if (existingUser.email?.toLowerCase() === cleanEmail) {
-          return NextResponse.json(
-            { success: false, error: { message: 'An account with this email already exists.' } },
-            { status: 400 }
-          );
-        }
-        if (existingUser.username?.toLowerCase() === cleanUsername) {
-          return NextResponse.json(
-            { success: false, error: { message: 'An account with this username already exists.' } },
-            { status: 409 }
-          );
-        }
-      }
-
-      await usersCol.updateOne(
-        { $or: [{ email: cleanEmail }, { username: cleanUsername }, { id: newEditor.id }] },
-        { $set: { ...newEditor } },
-        { upsert: true }
-      );
-
-      // Remove from deleted_editors if previously removed
-      try {
-        await db.collection('deleted_editors').deleteMany({
-          $or: [
-            { target: cleanEmail },
-            { email: cleanEmail },
-            { id: newEditor.id },
-            { target: cleanUsername },
-          ],
-        });
-      } catch {}
     }
-  } catch (mongoErr: any) {
-    console.warn('[MongoDB Insert Editor Warning]:', mongoErr?.message || mongoErr);
-  }
-
-  // 2. Relay creation to upstream backend API if available
-  try {
-    await proxyToBackend(request, '/admin/editors', {
-      body: JSON.stringify({
-        name: newEditor.name,
-        email: newEditor.email,
-        username: newEditor.username,
-        password,
-        phone: newEditor.phone,
-      }),
-    });
   } catch {}
 
-  return NextResponse.json(
-    {
-      success: true,
-      message: 'Product editor account created successfully.',
-      data: sanitizeEditor(newEditor),
-    },
-    { status: 201 }
-  );
+  return upstream;
 }

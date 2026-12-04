@@ -224,30 +224,17 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
       } catch {}
       return upstreamRes;
     }
-    if (upstreamRes.status !== 503) {
-      return upstreamRes;
-    }
-  } catch {}
-
-  // Upstream unreachable: fall back to local catalog delete for resilience.
-  // Memory-only update; backend is the source of truth and will sync its own store.
-  let locallyDeleted = false;
-  if (productId) {
-    locallyDeleted = deleteCatalogProduct(productId, { persist: false });
-  }
-
-  try {
-    revalidatePath('/products');
-    revalidatePath('/');
-    if (productId) revalidatePath(`/products/${productId}`);
+    return upstreamRes;
   } catch {}
 
   return Response.json(
     {
-      success: true,
-      message: 'Product deleted successfully.',
-      source: locallyDeleted ? 'authoritative_catalog_sync' : 'upstream_proxy',
+      success: false,
+      error: {
+        code: 'BACKEND_SERVICE_UNAVAILABLE',
+        message: 'The product could not be deleted because the product service is unavailable. Please try again.',
+      },
     },
-    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    { status: 503, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
   );
 }

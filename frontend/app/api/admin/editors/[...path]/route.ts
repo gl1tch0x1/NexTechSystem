@@ -105,42 +105,22 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   const { path } = await params;
   const id = path[0];
 
-  let deleted = false;
+  const upstream = await proxyToBackend(request, `/admin/editors/${path.join('/')}`);
+  if (!upstream.ok) return upstream;
 
   try {
     const db = await getMongoDb();
     if (db) {
-      const usersCol = db.collection('users');
-      const editorDoc = await usersCol.findOne({ id, role: 'PRODUCT_EDITOR' });
-
-      await usersCol.deleteOne({ id, role: 'PRODUCT_EDITOR' });
-      deleted = true;
-
-      // Add tombstone to deleted_editors
+      await db.collection('users').deleteOne({ id, role: 'PRODUCT_EDITOR' });
       await db.collection('deleted_editors').updateOne(
         { id },
-        {
-          $set: {
-            id,
-            email: editorDoc?.email ? String(editorDoc.email).toLowerCase() : undefined,
-            deletedAt: new Date().toISOString(),
-          },
-        },
+        { $set: { id, deletedAt: new Date().toISOString() } },
         { upsert: true }
       );
     }
   } catch (err: any) {
-    console.warn('[MongoDB Delete Editor Warning]:', err?.message || err);
+    console.warn('[MongoDB Delete Editor Mirror Warning]:', err?.message || err);
   }
 
-  // Relay to backend
-  try {
-    await proxyToBackend(request, `/admin/editors/${path.join('/')}`);
-  } catch {}
-
-  if (deleted) {
-    return NextResponse.json({ success: true, message: 'Product editor permanently removed.' });
-  }
-
-  return proxyToBackend(request, `/admin/editors/${path.join('/')}`);
+  return upstream;
 }

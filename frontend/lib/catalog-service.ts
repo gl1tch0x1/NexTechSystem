@@ -34,7 +34,7 @@ function syncCatalogStoreFromDisk(): void {
       for (const p of candidatePaths) {
         let fd: number | null = null;
         try {
-          fd = fs.openSync(p, 'r');
+          fd = fs.openSync(/*turbopackIgnore: true*/ p, 'r');
           const stat = fs.fstatSync(fd);
           if (stat.mtimeMs > newestMtime) {
             newestMtime = stat.mtimeMs;
@@ -51,8 +51,8 @@ function syncCatalogStoreFromDisk(): void {
       if (newestPath) {
         let readFd: number | null = null;
         try {
-          readFd = fs.openSync(newestPath, 'r');
-          const parsed = JSON.parse(fs.readFileSync(readFd, 'utf8'));
+          readFd = fs.openSync(/*turbopackIgnore: true*/ newestPath, 'r');
+          const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ readFd, 'utf8'));
           if (Array.isArray(parsed) && parsed.length > 0) {
             catalogProductsStore = parsed;
             lastCatalogMtime = newestMtime;
@@ -175,7 +175,13 @@ export function getProductDisplayPriority(p: Product): number {
 
 export function getSortedCatalog(): Product[] {
   syncCatalogStoreFromDisk();
-  return [...catalogProductsStore].sort((a, b) => {
+  const unique = new Map<string, Product>();
+  for (const product of catalogProductsStore) {
+    const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
+    if (!identity) continue;
+    if (!unique.has(identity)) unique.set(identity, product);
+  }
+  return [...unique.values()].sort((a, b) => {
     const featA = a.isFeatured ? 1 : 0;
     const featB = b.isFeatured ? 1 : 0;
     if (featB !== featA) return featB - featA;
@@ -250,10 +256,10 @@ function persistCatalogToFile(): void {
           if (isRuntimeCache) {
             // Runtime cache is created on first write; it is not a source file.
             fs.mkdirSync(path.dirname(p), { recursive: true });
-            fd = fs.openSync(p, 'w');
+            fd = fs.openSync(/*turbopackIgnore: true*/ p, 'w');
           } else {
             // Open with 'r+' which atomically requires the file to exist, avoiding TOCTOU race conditions (CWE-367 / js/file-system-race)
-            fd = fs.openSync(p, 'r+');
+            fd = fs.openSync(/*turbopackIgnore: true*/ p, 'r+');
             fs.ftruncateSync(fd, 0);
           }
           fs.writeSync(fd, dataBuf, 0, dataBuf.length, 0);

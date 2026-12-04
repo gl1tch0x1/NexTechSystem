@@ -6,10 +6,20 @@ import { mongoDb } from './mongodb.js';
 import { ENV } from './env.js';
 import { DbSnapshot } from '../types/index.js';
 
+interface TxContext {
+  txId: string;
+}
+
+const txStorage = new AsyncLocalStorage<TxContext>();
+
 class AsyncLock {
   private queue: Promise<void> = Promise.resolve();
 
-  async acquire<T>(fn: () => Promise<T>, timeoutMs = 30000): Promise<T> {
+  async acquire<T>(fn: () => Promise<T>): Promise<T> {
+    if (txStorage.getStore()) {
+      return await fn();
+    }
+
     let release: () => void;
     const nextLock = new Promise<void>((resolve) => {
       release = resolve;
@@ -20,23 +30,12 @@ class AsyncLock {
 
     await currentLock;
     try {
-      return await Promise.race([
-        fn(),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Database operation timed out after ${timeoutMs}ms`)), timeoutMs)
-        ),
-      ]);
+      return await fn();
     } finally {
       release!();
     }
   }
 }
-
-interface TxContext {
-  txId: string;
-}
-
-const txStorage = new AsyncLocalStorage<TxContext>();
 
 export interface QueryFilter<T = any> {
   where?: Array<{
@@ -53,6 +52,17 @@ export interface QueryFilter<T = any> {
 }
 
 function resolveDataDir(): string {
+  const configuredDir = process.env.DATA_DIR?.trim();
+  if (configuredDir) {
+    try {
+      const resolvedDir = path.resolve(configuredDir);
+      fs.mkdirSync(resolvedDir, { recursive: true });
+      return resolvedDir;
+    } catch (err) {
+      console.warn('[DbStore] DATA_DIR is unavailable:', (err instanceof Error ? err.message : String(err)).replace(/\r|\n/g, ''));
+    }
+  }
+
   const possiblePaths = [
     path.resolve(process.cwd(), 'backend', 'data_store'),
     path.resolve(process.cwd(), 'data_store'),
@@ -389,7 +399,20 @@ export class DbStore {
 
           const docs = await cursor.toArray();
           if (Array.isArray(docs)) {
-            return docs as T[];
+            const unique = new Map<string, T>();
+            for (const doc of docs as T[]) {
+              const record = doc as any;
+              const identity = typeof record?.id === 'string' && record.id
+                ? record.id
+                : typeof record?.sku === 'string' && record.sku
+                  ? record.sku
+                  : typeof record?.slug === 'string' && record.slug
+                    ? record.slug
+                    : '';
+              if (!identity) continue;
+              if (!unique.has(identity)) unique.set(identity, doc);
+            }
+            return Array.from(unique.values()) as T[];
           }
         }
       } catch (err: any) {
@@ -615,18 +638,7 @@ export class DbStore {
     }
 
     for (const colName of colNames) {
-      if (
-        colName === 'users' ||
-        colName === 'settings' ||
-        colName === 'orders' ||
-        colName === 'quotes' ||
-        colName === 'purchase_orders' ||
-        colName === 'resellers' ||
-        colName === 'wallets' ||
-        colName === 'wallet_transactions' ||
-        colName === 'audit_logs' ||
-        colName === 'ebills'
-      ) continue;
+      if (colName === 'users' || colName === 'settings') continue;
       const map = this.getCollectionMap(colName);
       const items = Array.from(map.values());
       if (items.length === 0) continue;
@@ -726,6 +738,9 @@ export class DbStore {
       }
 
       this.collections.set(colName, map);
+      if (colName !== 'users' && colName !== 'settings') {
+        this.persistCollection(colName);
+      }
       collectionsSynced++;
       totalRecords += map.size;
     }
@@ -830,11 +845,29 @@ export class DbStore {
       }
     }
 
-    // If MongoDB is connected, also mirror snapshot into MongoDB
+    // Mirror every restored collection into MongoDB, including business and account data.
     if (mongoDb.isConnected()) {
-      this.syncAllToMongo().catch((err: any) => {
-        console.warn('[MongoDB Import Sync Notice]:', err?.message || 'Import sync error');
-      });
+      const db = mongoDb.getDb();
+      if (!db) throw new Error('MongoDB database instance is null.');
+      for (const colName of restoredCollections) {
+        const map = this.collections.get(colName);
+        if (!map) continue;
+        const operations = Array.from(map.values()).map(item => {
+          const copy = JSON.parse(JSON.stringify(item));
+          delete copy._id;
+          const safeId = typeof copy.id === 'string' ? copy.id : String(copy.id);
+          return {
+            replaceOne: {
+              filter: { id: { $eq: safeId } },
+              replacement: { ...copy, id: safeId },
+              upsert: true,
+            },
+          };
+        });
+        if (operations.length > 0) {
+          await db.collection(colName).bulkWrite(operations, { ordered: false });
+        }
+      }
     }
 
     return {

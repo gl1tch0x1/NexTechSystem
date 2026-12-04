@@ -25,7 +25,7 @@ import { presenceService } from '../services/presence.service.js';
 import { inventoryImportService } from '../services/inventory-import.service.js';
 import { ENV } from '../config/env.js';
 import { randomUUID as uuidv4 } from 'crypto';
-import { PurchaseOrder, POLineItem, StorefrontSectionConfig, BentoFeature, Address, User, StoreSettings } from '../types/index.js';
+import { PurchaseOrder, POLineItem, StorefrontSectionConfig, BentoFeature, Address, User, Product, StoreSettings } from '../types/index.js';
 import { hashPassword, verifyPassword, sanitizeUser } from './auth.controller.js';
 
 export class AdminController {
@@ -324,6 +324,14 @@ export class AdminController {
   async adjustCustomerWallet(req: AuthenticatedRequest, res: Response): Promise<void> {
     const id = req.params.id as string;
     const { amount, type, reason } = req.body;
+
+    if (type !== 'DEBIT' && type !== 'CREDIT') {
+      res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_ADJUSTMENT_TYPE', message: 'Wallet adjustment type must be CREDIT or DEBIT.' },
+      });
+      return;
+    }
 
     const user = await userRepository.findById(id);
     if (!user) {
@@ -662,12 +670,26 @@ export class AdminController {
     }
 
     const cleanCode = code.trim().toUpperCase();
+    if (!['PERCENTAGE', 'FIXED'].includes(discountType || 'PERCENTAGE')) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_DISCOUNT_TYPE', message: 'Discount type must be PERCENTAGE or FIXED.' } });
+      return;
+    }
+    const numericDiscount = discountValue != null ? Number(discountValue) : 10;
+    if (!Number.isFinite(numericDiscount) || numericDiscount < 0 ||
+      ((discountType || 'PERCENTAGE') === 'PERCENTAGE' && numericDiscount > 100)) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_DISCOUNT_VALUE', message: 'Discount value must be valid and between 0 and 100 for percentage coupons.' } });
+      return;
+    }
+    if (await couponRepository.findByCode(cleanCode)) {
+      res.status(409).json({ success: false, error: { code: 'COUPON_EXISTS', message: 'A coupon with this code already exists.' } });
+      return;
+    }
     const coupon = await couponRepository.create({
       ...req.body,
       id: `coupon_${uuidv4()}`,
       code: cleanCode,
       discountType: discountType || 'PERCENTAGE',
-      discountValue: discountValue != null ? Number(discountValue) : 10,
+      discountValue: numericDiscount,
       usageCount: 0,
       isActive: req.body.isActive !== false,
       createdAt: new Date().toISOString(),
@@ -678,9 +700,34 @@ export class AdminController {
 
   async updateCoupon(req: AuthenticatedRequest, res: Response): Promise<void> {
     const id = req.params.id as string;
+    const existing = await couponRepository.findById(id);
+    if (!existing) {
+      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Coupon not found.' } });
+      return;
+    }
+    const nextCode = req.body.code ? String(req.body.code).trim().toUpperCase() : existing.code;
+    const nextType = req.body.discountType || existing.discountType;
+    const nextValue = req.body.discountValue != null ? Number(req.body.discountValue) : existing.discountValue;
+    if (!['PERCENTAGE', 'FIXED'].includes(nextType)) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_DISCOUNT_TYPE', message: 'Discount type must be PERCENTAGE or FIXED.' } });
+      return;
+    }
+    if (!Number.isFinite(nextValue) || nextValue < 0 || (nextType === 'PERCENTAGE' && nextValue > 100)) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_DISCOUNT_VALUE', message: 'Discount value must be valid and between 0 and 100 for percentage coupons.' } });
+      return;
+    }
+    if (nextCode !== existing.code) {
+      const duplicate = await couponRepository.findByCode(nextCode);
+      if (duplicate && duplicate.id !== id) {
+        res.status(409).json({ success: false, error: { code: 'COUPON_EXISTS', message: 'A coupon with this code already exists.' } });
+        return;
+      }
+    }
     const updated = await couponRepository.update(id, {
       ...req.body,
-      code: req.body.code ? req.body.code.toUpperCase() : undefined,
+      code: nextCode,
+      discountType: nextType,
+      discountValue: nextValue,
     });
     res.json({ success: true, data: updated });
   }
@@ -958,6 +1005,7 @@ export class AdminController {
     // If updating password
     if (newPassword) {
       updates.passwordHash = hashPassword(String(newPassword).trim());
+      updates.passwordChangedAt = new Date().toISOString();
     }
 
     // If updating avatar profile image
@@ -1077,13 +1125,26 @@ export class AdminController {
 
   async createPurchaseOrder(req: AuthenticatedRequest, res: Response): Promise<void> {
     const body = req.body || {};
+    const status = body.status || 'ISSUED';
+    if (!['DRAFT', 'ISSUED'].includes(status)) {
+      res.status(400).json({ success: false, error: { message: 'New purchase orders must start as DRAFT or ISSUED.' } });
+      return;
+    }
     const poNumber = body.poNumber || `PO-${new Date().getFullYear()}-${crypto.randomInt(1000, 10000)}`;
     const calculatedUnits = body.units || body.totalUnits || (body.items ? body.items.reduce((s: number, i: any) => s + (i.orderedQuantity || i.quantity || 0), 0) : 0);
     const calculatedCost = body.totalCost || body.estimatedCost || body.totalEstimatedCost || 0;
+    const normalizedItems = Array.isArray(body.items)
+      ? body.items.map((item: any) => ({
+          ...item,
+          orderedQuantity: Number(item.orderedQuantity ?? item.quantity ?? 0),
+          receivedQuantity: item.receivedQuantity === undefined ? 0 : Number(item.receivedQuantity),
+          unitCost: Number(item.unitCost ?? item.costPrice ?? body.unitCost ?? 0),
+        }))
+      : [];
     const newPO: PurchaseOrder = {
       id: body.id || `po_${Date.now()}`,
       poNumber,
-      status: body.status || 'ISSUED',
+      status,
       supplierName: String(body.supplierName || '').trim(),
       supplierDetails: body.supplierDetails,
       buyerDetails: body.buyerDetails,
@@ -1093,7 +1154,7 @@ export class AdminController {
       deliveryTerms: body.deliveryTerms || '',
       freightCarrier: body.freightCarrier || '',
       expectedDeliveryDate: body.expectedDeliveryDate || '',
-      items: body.items || [],
+      items: normalizedItems,
       totalUnits: calculatedUnits,
       totalCost: calculatedCost,
       totalEstimatedCost: calculatedCost,
@@ -1211,6 +1272,19 @@ export class AdminController {
         res.status(400).json({ success: false, error: { message: 'Invalid purchase order status.' } });
         return;
       }
+      const allowedTransitions: Record<string, string[]> = {
+        DRAFT: ['DRAFT', 'ISSUED', 'CANCELLED'],
+        ISSUED: ['ISSUED', 'RECEIVED', 'CANCELLED'],
+        RECEIVED: ['RECEIVED'],
+        CANCELLED: ['CANCELLED'],
+      };
+      if (!allowedTransitions[existing.status]?.includes(status)) {
+        res.status(409).json({
+          success: false,
+          error: { message: `Cannot change purchase order status from ${existing.status} to ${status}.` },
+        });
+        return;
+      }
       if (existing.receivedAt && status !== 'RECEIVED') {
         res.status(409).json({ success: false, error: { message: 'Received inventory must be reconciled before changing this purchase order.' } });
         return;
@@ -1218,7 +1292,11 @@ export class AdminController {
       const itemsToValidate = receivedItems || existing.items;
       if (!Array.isArray(itemsToValidate) || itemsToValidate.some((item: any) => {
         const quantity = item.receivedQuantity ?? item.orderedQuantity ?? item.quantity ?? 0;
-        return !Number.isInteger(quantity) || quantity < 0 || !Number.isFinite(item.unitCost) || item.unitCost < 0;
+        const orderedQuantity = item.orderedQuantity ?? item.quantity;
+        return typeof item.productId !== 'string' || !item.productId.trim() ||
+          !Number.isInteger(quantity) || quantity < 0 ||
+          (orderedQuantity !== undefined && (!Number.isInteger(Number(orderedQuantity)) || Number(quantity) > Number(orderedQuantity))) ||
+          !Number.isFinite(Number(item.unitCost)) || Number(item.unitCost) < 0;
       })) {
         res.status(400).json({ success: false, error: { message: 'Received items require non-negative integer quantities and valid unit costs.' } });
         return;
@@ -1244,37 +1322,91 @@ export class AdminController {
       if (status === 'RECEIVED' && !existing.receivedAt) {
         updates.receivedAt = new Date().toISOString();
         const activeItems = (receivedItems && receivedItems.length > 0) ? receivedItems : existing.items;
+        const originalProducts = new Map<string, Product>();
+        const nextValues = new Map<string, { stock: number; costPrice: number }>();
 
-        // Automatically increment stock and recalculate Weighted Average Cost (WAC)
         for (const item of activeItems) {
-          try {
-            const prod = await productRepository.findById(item.productId);
-            if (prod) {
-              const currentStock = Math.max(0, prod.stock || 0);
-              const currentCost = prod.costPrice || Math.round(prod.price * 0.75);
-              const incomingQty = item.receivedQuantity !== undefined ? item.receivedQuantity : (item.orderedQuantity || item.quantity || 0);
-              const incomingCost = item.unitCost || 0;
-              const newStock = currentStock + incomingQty;
-
-              // Weighted Average Cost Formula: ((Current Stock * Current Cost) + (Incoming Qty * Unit Cost)) / New Total Stock
-              const newCostPrice = newStock > 0
-                ? Math.round(((currentStock * currentCost) + (incomingQty * incomingCost)) / newStock)
-                : incomingCost;
-
-              await productRepository.update(item.productId, {
-                stock: newStock,
-                costPrice: newCostPrice,
+          let product = originalProducts.get(item.productId);
+          if (!product) {
+            product = await productRepository.findById(item.productId) || undefined;
+            if (!product) {
+              res.status(409).json({
+                success: false,
+                error: { code: 'PRODUCT_NOT_FOUND', message: `Cannot receive purchase order: product ${item.productId} was not found.` },
               });
+              return;
             }
-          } catch (err) {
-            const sanitizedProductId = String(item.productId || '').replace(/\n|\r/g, '');
-            const sanitizedErr = (err instanceof Error ? err.message : String(err)).replace(/\n|\r/g, '');
-            console.error('Failed to update stock and WAC for product %s:', sanitizedProductId, sanitizedErr);
+            originalProducts.set(item.productId, product);
           }
+
+          const current = nextValues.get(item.productId) || {
+            stock: Math.max(0, product.stock || 0),
+            costPrice: product.costPrice ?? Math.round(product.price * 0.75),
+          };
+          const incomingQty = item.receivedQuantity !== undefined
+            ? item.receivedQuantity
+            : (item.orderedQuantity || item.quantity || 0);
+          const incomingCost = Number(item.unitCost);
+          const newStock = current.stock + incomingQty;
+          const newCostPrice = newStock > 0
+            ? Math.round(((current.stock * current.costPrice) + (incomingQty * incomingCost)) / newStock)
+            : incomingCost;
+
+          nextValues.set(item.productId, { stock: newStock, costPrice: newCostPrice });
         }
+
+        const appliedProducts: Array<{ id: string; stock: number; costPrice: number | undefined }> = [];
+        let updated: PurchaseOrder | null = null;
+        try {
+          for (const [productId, next] of nextValues) {
+            const original = originalProducts.get(productId)!;
+            const product = await productRepository.update(productId, next);
+            if (!product) {
+              throw new Error(`Product ${productId} disappeared while receiving purchase order ${existing.poNumber}.`);
+            }
+            appliedProducts.push({
+              id: productId,
+              stock: original.stock,
+              costPrice: original.costPrice,
+            });
+          }
+
+          updated = await purchaseOrderRepository.update(existing.id, updates);
+          if (!updated) {
+            throw new Error(`Purchase order ${existing.poNumber} could not be updated after inventory receipt.`);
+          }
+        } catch (error) {
+          const rollbackErrors: string[] = [];
+          for (const applied of appliedProducts.reverse()) {
+            try {
+              const restored = await productRepository.update(applied.id, {
+                stock: applied.stock,
+                costPrice: applied.costPrice,
+              });
+              if (!restored) {
+                rollbackErrors.push(`${applied.id}: product no longer exists`);
+              }
+            } catch (rollbackError) {
+              rollbackErrors.push(`${applied.id}: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+            }
+          }
+          if (rollbackErrors.length > 0) {
+            throw new Error(
+              `Purchase order receipt failed (${error instanceof Error ? error.message : String(error)}); inventory rollback also failed: ${rollbackErrors.join('; ')}`
+            );
+          }
+          throw error;
+        }
+
+        res.json({ success: true, data: updated });
+        return;
       }
 
       const updated = await purchaseOrderRepository.update(existing.id, updates);
+      if (!updated) {
+        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Purchase order not found.' } });
+        return;
+      }
       res.json({ success: true, data: updated });
     });
   }
@@ -1790,9 +1922,11 @@ export class AdminController {
 
     // Ensure at least one administrator remains
     const allUsers = await userRepository.find();
-    const otherAdmins = allUsers.filter(u => u.role === 'ADMIN' && u.id !== id);
-    if (otherAdmins.length === 0) {
-      res.status(400).json({ success: false, error: { message: 'Cannot delete the only remaining administrator in the system.' } });
+    const otherActiveAdmins = allUsers.filter(u =>
+      u.role === 'ADMIN' && u.isActive !== false && u.id !== id
+    );
+    if (otherActiveAdmins.length === 0) {
+      res.status(400).json({ success: false, error: { message: 'Cannot delete the administrator because no other active administrator would remain.' } });
       return;
     }
 

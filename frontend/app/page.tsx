@@ -64,6 +64,13 @@ async function getHomeData(): Promise<{
 
     const catalogProducts = getAllCatalogProducts();
     let finalProducts = products;
+    const uniqueApiProducts = new Map<string, Product>();
+    for (const product of finalProducts) {
+      const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
+      if (!identity) continue;
+      if (!uniqueApiProducts.has(identity)) uniqueApiProducts.set(identity, product);
+    }
+    finalProducts = Array.from(uniqueApiProducts.values());
     if (finalProducts.length < 8) {
       const existingIds = new Set(finalProducts.map(p => p.id));
       const needed = catalogProducts.filter(p => !existingIds.has(p.id));

@@ -131,7 +131,14 @@ export function EnhancedHardwareMatrix({ products }: EnhancedHardwareMatrixProps
   ];
 
   const filteredAndSortedProducts = useMemo(() => {
-    return products
+    const uniqueProducts = new Map<string, Product>();
+    for (const product of products) {
+      const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
+      if (!identity) continue;
+      if (!uniqueProducts.has(identity)) uniqueProducts.set(identity, product);
+    }
+
+    return Array.from(uniqueProducts.values())
       .filter(p => {
         // Tab Filter
         const name = (p.name || '').toLowerCase();
@@ -406,9 +413,9 @@ export function EnhancedHardwareMatrix({ products }: EnhancedHardwareMatrixProps
             }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
           >
-            {displayList.map(product => (
+            {displayList.map((product, index) => (
               <motion.div
-                key={product.id}
+                key={product.id || product.sku || product.slug || `product-${index}`}
                 variants={{
                   hidden: { opacity: 0, y: 12 },
                   visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },

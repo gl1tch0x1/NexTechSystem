@@ -81,6 +81,19 @@ async function syncAllToMongo() {
 
       const col = db.collection(colName);
 
+      if (colName === 'products') {
+        const duplicates = await col.aggregate([
+          { $match: { id: { $type: 'string', $ne: '' } } },
+          { $group: { _id: '$id', ids: { $push: '$_id' }, count: { $sum: 1 } } },
+          { $match: { count: { $gt: 1 } } },
+        ]).toArray();
+        for (const duplicate of duplicates) {
+          if (Array.isArray(duplicate.ids) && duplicate.ids.length > 1) {
+            await col.deleteMany({ _id: { $in: duplicate.ids.slice(1) } });
+          }
+        }
+      }
+
       // Create unique index on 'id' if not already present
       try {
         await col.createIndex({ id: 1 }, { unique: true, sparse: true });

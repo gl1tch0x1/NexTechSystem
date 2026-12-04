@@ -85,6 +85,7 @@ class MongoDbManager {
 
       // Verify connection with ping
       await this.db.command({ ping: 1 });
+      await this.deduplicateProductIds();
       this.connected = true;
       this.lastConnectedAt = new Date().toISOString();
       this.lastError = null;
@@ -127,6 +128,38 @@ class MongoDbManager {
 
   public isConnected(): boolean {
     return this.connected && this.db !== null;
+  }
+
+  private async deduplicateProductIds(): Promise<void> {
+    if (!this.db) return;
+    try {
+      const products = this.db.collection('products');
+      const duplicates = await products.aggregate([
+        { $match: { id: { $type: 'string', $ne: '' } } },
+        {
+          $group: {
+            _id: '$id',
+            ids: { $push: '$_id' },
+            count: { $sum: 1 },
+          },
+        },
+        { $match: { count: { $gt: 1 } } },
+      ]).toArray();
+
+      for (const duplicate of duplicates) {
+        const objectIds = Array.isArray(duplicate.ids) ? duplicate.ids : [];
+        if (objectIds.length > 1) {
+          await products.deleteMany({
+            _id: { $in: objectIds.slice(1) },
+          });
+        }
+      }
+
+      await products.createIndex({ id: 1 }, { unique: true, sparse: true });
+    } catch (err: any) {
+      this.lastError = err?.message || 'Failed to enforce unique product IDs.';
+      console.warn('[MongoDB] Product duplicate cleanup notice:', this.lastError);
+    }
   }
 
   public getDb(): Db | null {

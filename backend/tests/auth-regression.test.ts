@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import jwt from 'jsonwebtoken';
@@ -8,7 +8,21 @@ import jwt from 'jsonwebtoken';
 test('authentication and origin regressions (isolated store)', async t => {
   // Never load the developer's .env or connect these tests to a live database.
   const originalCwd = process.cwd();
-  process.chdir(mkdtempSync(path.join(tmpdir(), 'nextech-auth-test-')));
+  const tempDir = mkdtempSync(path.join(tmpdir(), 'nextech-auth-test-'));
+  process.chdir(tempDir);
+  const originalDataDir = process.env.DATA_DIR;
+  process.env.DATA_DIR = path.join(tempDir, 'data_store');
+  t.after(() => {
+    process.chdir(originalCwd);
+    if (originalDataDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = originalDataDir;
+    try {
+      rmSync(tempDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      // Windows may keep a transient file handle open after the test server closes.
+      // Isolation is preserved even if the OS defers temp-directory cleanup.
+    }
+  });
   Object.assign(process.env, {
     NODE_ENV: 'test', JWT_SECRET: 'isolated-test-secret-not-a-deployment-key',
     MONGODB_URI: '', ENABLE_MONGODB: 'false',
@@ -57,6 +71,19 @@ test('authentication and origin regressions (isolated store)', async t => {
     freshAccount(); account.isActive = false; const res = response();
     await authController.login({ body: { email: account.email, password } } as any, res as any);
     assert.equal(res.statusCode, 403);
+  });
+  await t.test('admin password updates set the JWT revocation timestamp', async () => {
+    freshAccount();
+    account.role = 'ADMIN';
+    const { adminController } = await import('../src/controllers/admin.controller.js');
+    const res = response();
+    await adminController.updateAdminCredentials(
+      { user: { id: account.id, email: account.email }, body: { currentPassword: password, newPassword: 'New#Admin$Password2026!' } } as any,
+      res as any,
+    );
+    assert.equal(res.statusCode, 200);
+    assert.ok(updates[0].passwordChangedAt);
+    assert.ok(Number.isFinite(Date.parse(updates[0].passwordChangedAt)));
   });
   await t.test('MFA ticket cannot authorize a protected API', async () => {
     freshAccount(); account.mfaEnabled = true; const res = response();
@@ -146,5 +173,4 @@ test('authentication and origin regressions (isolated store)', async t => {
     assert.equal(atLoginRes.statusCode, 200);
     assert.equal(atLoginRes.body.data.user.username, 'secadmin');
   });
-  process.chdir(originalCwd);
 });

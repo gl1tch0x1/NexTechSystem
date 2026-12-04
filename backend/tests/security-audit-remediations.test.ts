@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 
 test('Security Audit Remediations & Media Governance Suite', async (t) => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'audit-remediations-test-'));
+  const originalDataDir = process.env.DATA_DIR;
   process.env.DATA_DIR = tempDir;
   process.env.JWT_SECRET = 'test_jwt_secret_audit_hardening_key_32chars!';
   Object.assign(process.env, { NODE_ENV: 'test' });
@@ -20,9 +21,9 @@ test('Security Audit Remediations & Media Governance Suite', async (t) => {
   const { resellerRepository } = await import('../src/repositories/reseller.repository.js');
 
   t.after(async () => {
-    try {
-      await fs.rm(tempDir, { recursive: true, force: true });
-    } catch {}
+    if (originalDataDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = originalDataDir;
+    await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
 
   // Valid 64-char SHA-256 hex image hashes for tests

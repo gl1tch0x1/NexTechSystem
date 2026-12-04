@@ -153,6 +153,15 @@ export class ProductService {
     };
   }> {
     let allProducts = await productRepository.find();
+    const uniqueProducts = new Map<string, Product>();
+    for (const product of allProducts) {
+      const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
+      if (!identity) continue;
+      if (!uniqueProducts.has(identity)) {
+        uniqueProducts.set(identity, product);
+      }
+    }
+    allProducts = Array.from(uniqueProducts.values());
 
     // Public storefront catalog: strictly return active and admin-approved products
     // (Admin requests with filter.isAdmin: true bypass this filter to view drafts, pending, and inactive SKUs)
