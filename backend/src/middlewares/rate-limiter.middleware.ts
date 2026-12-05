@@ -18,6 +18,29 @@ const fingerprintToken = (token: string): string =>
  */
 const ipKeyGeneratorFor = (req: Request): string => ipKeyGenerator(getClientIp(req));
 
+/** Linear-time bearer extraction (no backtracking regex on untrusted headers). */
+function readBearerToken(header: string | undefined): string | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trimStart();
+  const prefix = 'bearer ';
+  if (trimmed.slice(0, prefix.length).toLowerCase() !== prefix) return undefined;
+  const token = trimmed.slice(prefix.length).trim();
+  return token || undefined;
+}
+
+/** Linear-time cookie lookup; avoids a regex over the caller-controlled header. */
+function readCookieToken(header: string | undefined): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator === -1) continue;
+    if (part.slice(0, separator).trim() !== 'auth_token') continue;
+    const value = part.slice(separator + 1).trim();
+    return value || undefined;
+  }
+  return undefined;
+}
+
 /**
  * The storefront runs on Vercel and proxies every browser request to this API
  * from a small pool of server egress IPs. Keying every request by IP makes all
@@ -26,17 +49,9 @@ const ipKeyGeneratorFor = (req: Request): string => ipKeyGenerator(getClientIp(r
  * fall back to the client IP for anonymous traffic.
  */
 const sessionOrIpKeyGenerator = (req: Request): string => {
-  const authorization = req.headers.authorization;
-  const bearer = typeof authorization === 'string'
-    ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim()
-    : undefined;
-
-  let candidate = bearer;
+  let candidate = readBearerToken(req.headers.authorization);
   if (!candidate) {
-    const cookieHeader = req.headers.cookie;
-    const cookieToken = typeof cookieHeader === 'string'
-      ? cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/)?.[1]
-      : undefined;
+    const cookieToken = readCookieToken(req.headers.cookie);
     if (cookieToken) {
       try {
         candidate = decodeURIComponent(cookieToken);
