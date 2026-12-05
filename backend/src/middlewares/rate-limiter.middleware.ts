@@ -42,11 +42,34 @@ function readCookieToken(header: string | undefined): string | undefined {
 }
 
 /**
+ * Returns a bucket key only when the token is proven genuine by `jwt.verify`.
+ * The decision is made entirely by signature verification, never by the shape
+ * of caller-supplied input, so rotating made-up tokens cannot dodge the limit.
+ */
+const verifiedSessionKey = (candidate: string | undefined): string | undefined => {
+  if (!candidate) return undefined;
+  try {
+    const decoded = jwt.verify(candidate, ENV.JWT_SECRET, { algorithms: ['HS256'] });
+    if (
+      decoded
+      && typeof decoded === 'object'
+      && typeof (decoded as { id?: unknown }).id === 'string'
+      && !(decoded as { mfaPending?: unknown }).mfaPending
+    ) {
+      return `session:${fingerprintToken(candidate)}`;
+    }
+  } catch {
+    // Invalid/expired token: caller gets the shared IP bucket.
+  }
+  return undefined;
+};
+
+/**
  * The storefront runs on Vercel and proxies every browser request to this API
  * from a small pool of server egress IPs. Keying every request by IP makes all
  * visitors share one bucket and locks the whole store out (HTTP 429). Use the
- * authenticated session as the bucket for bearer-authenticated requests, and
- * fall back to the client IP for anonymous traffic.
+ * authenticated session as the bucket for authenticated requests, and fall
+ * back to the client IP for anonymous traffic.
  */
 const sessionOrIpKeyGenerator = (req: Request): string => {
   let candidate = readBearerToken(req.headers.authorization);
@@ -61,18 +84,9 @@ const sessionOrIpKeyGenerator = (req: Request): string => {
     }
   }
 
-  if (candidate && candidate.split('.').length === 3) {
-    try {
-      // Only a genuinely signed session may claim its own bucket; otherwise a
-      // caller could rotate made-up tokens to dodge the shared IP limit.
-      const decoded = jwt.verify(candidate, ENV.JWT_SECRET, { algorithms: ['HS256'] }) as any;
-      if (decoded && typeof decoded.id === 'string' && !decoded.mfaPending) {
-        return `session:${fingerprintToken(candidate)}`;
-      }
-    } catch {
-      // Invalid/expired token: fall back to the client IP bucket.
-    }
-  }
+  const sessionKey = verifiedSessionKey(candidate);
+  if (sessionKey) return sessionKey;
+
   return `ip:${ipKeyGeneratorFor(req)}`;
 };
 
