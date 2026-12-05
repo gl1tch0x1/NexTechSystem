@@ -30,13 +30,29 @@ const sessionOrIpKeyGenerator = (req: Request): string => {
   const bearer = typeof authorization === 'string'
     ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim()
     : undefined;
-  if (bearer && bearer.split('.').length === 3) {
+
+  let candidate = bearer;
+  if (!candidate) {
+    const cookieHeader = req.headers.cookie;
+    const cookieToken = typeof cookieHeader === 'string'
+      ? cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/)?.[1]
+      : undefined;
+    if (cookieToken) {
+      try {
+        candidate = decodeURIComponent(cookieToken);
+      } catch {
+        candidate = cookieToken;
+      }
+    }
+  }
+
+  if (candidate && candidate.split('.').length === 3) {
     try {
       // Only a genuinely signed session may claim its own bucket; otherwise a
       // caller could rotate made-up tokens to dodge the shared IP limit.
-      const decoded = jwt.verify(bearer, ENV.JWT_SECRET, { algorithms: ['HS256'] }) as any;
+      const decoded = jwt.verify(candidate, ENV.JWT_SECRET, { algorithms: ['HS256'] }) as any;
       if (decoded && typeof decoded.id === 'string' && !decoded.mfaPending) {
-        return `session:${fingerprintToken(bearer)}`;
+        return `session:${fingerprintToken(candidate)}`;
       }
     } catch {
       // Invalid/expired token: fall back to the client IP bucket.
