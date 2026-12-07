@@ -20,7 +20,6 @@ import {
   Mail,
   AlertTriangle,
   PackageX,
-  Maximize2,
   X,
   ZoomIn,
   ZoomOut,
@@ -306,12 +305,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
           onMouseEnter={() => setIsHoverZooming(true)}
           onMouseLeave={() => setIsHoverZooming(false)}
           onMouseMove={handleStageMouseMove}
-          className="aspect-[4/3] rounded-2xl bg-white dark:bg-slate-950 p-2 sm:p-3 flex items-center justify-center overflow-hidden border border-slate-200/80 dark:border-slate-800 relative shadow-inner group cursor-zoom-in select-none"
+          className="aspect-[4/3] rounded-2xl bg-white flex items-center justify-center overflow-hidden border border-slate-200/80 dark:border-slate-800 relative cursor-zoom-in select-none"
         >
-          {/* Ambient Spotlight */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-500/8 dark:from-tech-cyan/15 via-transparent to-transparent pointer-events-none" />
-
-          {/* Product Image with full-frame clarity & cursor-tracked hover zoom */}
+          {/* Clean full-frame product image with cursor-tracked hover zoom */}
           <img
             src={selectedImage || initialDisplayImage}
             alt={product.name}
@@ -324,40 +320,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
               transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
               transform: isHoverZooming ? 'scale(2.25)' : 'scale(1)',
             }}
-            className="w-full h-full object-contain filter drop-shadow-lg transition-transform duration-150 ease-out relative z-10 will-change-transform"
+            className="w-full h-full object-contain transition-transform duration-150 ease-out will-change-transform"
           />
-
-          {/* Fullscreen Expand Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              openFullscreen();
-            }}
-            aria-label="Open full screen image viewer"
-            title="Open full screen"
-            className="absolute top-3 right-3 z-20 p-2 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white border border-white/15 backdrop-blur-sm shadow-md opacity-85 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-
-          {product.isFeatured && (
-            <span className="absolute top-3 left-3 z-20 bg-tech-blue text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md tracking-wider flex items-center gap-1.5 pointer-events-none">
-              <Zap className="w-3 h-3 fill-current" />
-              <span>Flagship Hardware</span>
-            </span>
-          )}
-
-          {/* Dynamic spec badge for CPU or verified hardware badge */}
-          {product.specifications?.socket ? (
-            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-bold bg-slate-900/80 dark:bg-slate-950/80 text-white px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50 pointer-events-none">
-              {product.specifications.socket}{product.specifications.boostClock ? ` • ${product.specifications.boostClock}` : ''}
-            </span>
-          ) : product.brandName ? (
-            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-semibold bg-slate-900/80 dark:bg-slate-950/80 text-slate-200 px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50 pointer-events-none">
-              Official {product.brandName}
-            </span>
-          ) : null}
         </div>
 
         {/* Thumbnail Selector */}

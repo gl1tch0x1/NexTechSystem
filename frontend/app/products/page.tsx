@@ -20,8 +20,6 @@ import {
   getCatalogBrands,
 } from '@/lib/catalog-service';
 
-export const dynamic = 'force-dynamic';
-
 interface ProductsPageProps {
   searchParams: Promise<{
     category?: string;

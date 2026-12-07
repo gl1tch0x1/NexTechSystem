@@ -18,8 +18,6 @@ import { getApiUrl } from '@/lib/api-client';
 import { getCatalogProductBySlug, getAllCatalogProducts } from '@/lib/catalog-service';
 import { getAuthenticProductImage } from '@/lib/product-image-url';
 
-export const dynamic = 'force-dynamic';
-
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
