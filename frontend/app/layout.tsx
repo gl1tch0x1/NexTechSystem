@@ -41,10 +41,10 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'NexTech Systems | Enterprise Computer & Technology Commerce Platform',
+    default: 'NexTech Systems | Enterprise Computing & Hardware Solutions',
     template: '%s | NexTech Systems',
   },
-  description: 'Enterprise B2B/B2C commerce for high-performance computing, AI workstations, gaming systems, rack servers, and enterprise networking hardware.',
+  description: 'Enterprise computing and hardware solutions, AI workstations, gaming PCs, rack servers and networking equipment across the GCC.',
   keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'UAE electronics'],
   authors: [{ name: 'NexTech Systems' }],
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
