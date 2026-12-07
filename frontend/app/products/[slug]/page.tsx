@@ -1,4 +1,5 @@
 
+import { cache } from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -18,19 +19,21 @@ import { getCatalogProductBySlug, getAllCatalogProducts } from '@/lib/catalog-se
 import { getAuthenticProductImage } from '@/lib/product-image-url';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getProductData(slug: string): Promise<{
+const getProductData = cache(async (slug: string): Promise<{
   product: Product | null;
   reviews: Review[];
   relatedProducts: Product[];
-}> {
+}> => {
   try {
-    const res = await fetch(getApiUrl(`/products/${slug}`), { cache: 'no-store' });
+    const res = await fetch(getApiUrl(`/products/${slug}`), {
+      next: { revalidate: 30 },
+      signal: AbortSignal.timeout(6000),
+    });
     if (res.ok) {
       const json = await res.json();
       if (json.data && json.data.product) {
@@ -52,7 +55,7 @@ async function getProductData(slug: string): Promise<{
   }
 
   return { product: null, reviews: [], relatedProducts: [] };
-}
+});
 
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;

@@ -21,7 +21,6 @@ import {
 } from '@/lib/catalog-service';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -99,9 +98,23 @@ async function getProductsData(params: Record<string, any>) {
     qs.set('limit', String(limit));
     if (!qs.has('page')) qs.set('page', String(page));
 
-    const res = await fetch(getApiUrl(`/products?${qs.toString()}`), { cache: 'no-store' });
-    if (res.ok) {
-      const json = await res.json();
+    const [prodResult, catResult, brandResult] = await Promise.allSettled([
+      fetch(getApiUrl(`/products?${qs.toString()}`), {
+        next: { revalidate: 20 },
+        signal: AbortSignal.timeout(6000),
+      }),
+      fetch(getApiUrl('/products/categories'), {
+        next: { revalidate: 120 },
+        signal: AbortSignal.timeout(6000),
+      }),
+      fetch(getApiUrl('/products/brands'), {
+        next: { revalidate: 120 },
+        signal: AbortSignal.timeout(6000),
+      }),
+    ]);
+
+    if (prodResult.status === 'fulfilled' && prodResult.value.ok) {
+      const json = await prodResult.value.json();
       products = (json.data || []) as Product[];
       total = json.meta?.total || products.length;
       page = json.meta?.page || page;
@@ -109,15 +122,13 @@ async function getProductsData(params: Record<string, any>) {
       facets = json.meta?.facets;
     }
 
-    const catRes = await fetch(getApiUrl('/products/categories'), { cache: 'no-store' });
-    if (catRes.ok) {
-      const catJson = await catRes.json();
+    if (catResult.status === 'fulfilled' && catResult.value.ok) {
+      const catJson = await catResult.value.json();
       categories = (catJson.data || []) as Category[];
     }
 
-    const brandRes = await fetch(getApiUrl('/products/brands'), { cache: 'no-store' });
-    if (brandRes.ok) {
-      const brandJson = await brandRes.json();
+    if (brandResult.status === 'fulfilled' && brandResult.value.ok) {
+      const brandJson = await brandResult.value.json();
       brands = (brandJson.data || []) as Brand[];
     }
   } catch (err) {
@@ -454,6 +465,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
                     {page > 1 ? (
                       <Link
                         href={buildPageUrl(page - 1)}
+                        prefetch={true}
                         aria-label="Go to previous page"
                         className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-bold"
                       >
@@ -486,11 +498,13 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
 
                         const targetPage = item as number;
                         const isActive = targetPage === page;
+                        const isAdjacent = Math.abs(targetPage - page) === 1;
 
                         return (
                           <Link
                             key={`page-${targetPage}`}
                             href={buildPageUrl(targetPage)}
+                            prefetch={isAdjacent}
                             aria-current={isActive ? 'page' : undefined}
                             aria-label={`Page ${targetPage}`}
                             className={`min-w-8 h-8 px-2 rounded-xl text-xs font-mono font-bold flex items-center justify-center transition-all ${
@@ -509,6 +523,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
                     {page < totalPages ? (
                       <Link
                         href={buildPageUrl(page + 1)}
+                        prefetch={true}
                         aria-label="Go to next page"
                         className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-bold"
                       >

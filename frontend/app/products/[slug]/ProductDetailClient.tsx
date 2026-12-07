@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Product, ProductVariant } from '@/types';
 import { useCart } from '@/lib/cart-context';
 import { useCurrency } from '@/lib/currency-context';
@@ -17,6 +17,13 @@ import {
   Mail,
   AlertTriangle,
   PackageX,
+  Maximize2,
+  X,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import BnplPromoBadge from '@/components/checkout/BnplPromoBadge';
@@ -56,6 +63,71 @@ export function ProductDetailClient({ product }: { product: Product }) {
   }, [product, initialDisplayImage]);
   const [quantity, setQuantity] = useState<number>(1);
   const [addedMessage, setAddedMessage] = useState(false);
+
+  // Interactive hover zoom & full-screen lightbox state
+  const [isHoverZooming, setIsHoverZooming] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenZoom, setFullscreenZoom] = useState(1);
+
+  const activeImageIndex = useMemo(() => {
+    const idx = galleryImages.indexOf(selectedImage);
+    return idx >= 0 ? idx : 0;
+  }, [galleryImages, selectedImage]);
+
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomOrigin({ x, y });
+  };
+
+  const openFullscreen = () => {
+    setIsHoverZooming(false);
+    setFullscreenZoom(1);
+    setIsFullscreen(true);
+  };
+
+  const closeFullscreen = useCallback(() => {
+    setIsFullscreen(false);
+    setFullscreenZoom(1);
+  }, []);
+
+  const stepFullscreenImage = useCallback(
+    (delta: number) => {
+      if (galleryImages.length <= 1) return;
+      const nextIdx = (activeImageIndex + delta + galleryImages.length) % galleryImages.length;
+      setSelectedImage(galleryImages[nextIdx]);
+      setFullscreenZoom(1);
+    },
+    [activeImageIndex, galleryImages]
+  );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeFullscreen();
+      } else if (e.key === 'ArrowLeft') {
+        stepFullscreenImage(-1);
+      } else if (e.key === 'ArrowRight') {
+        stepFullscreenImage(1);
+      } else if (e.key === '+' || e.key === '=') {
+        setFullscreenZoom(z => Math.min(3, Number((z + 0.5).toFixed(2))));
+      } else if (e.key === '-') {
+        setFullscreenZoom(z => Math.max(1, Number((z - 0.5).toFixed(2))));
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen, closeFullscreen, stepFullscreenImage]);
 
   const hasVariants = Boolean(product.hasVariants && product.variants && product.variants.length > 0);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
@@ -163,11 +235,26 @@ export function ProductDetailClient({ product }: { product: Product }) {
       {/* Left Images Gallery */}
       <div className="lg:col-span-6 space-y-4">
         {/* Main Display Image */}
-        <div className="aspect-[4/3] rounded-2xl bg-slate-50 dark:bg-slate-950 p-6 sm:p-8 flex items-center justify-center overflow-hidden border border-slate-200/80 dark:border-slate-800 relative shadow-inner group">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`View ${product.name} in full screen`}
+          onClick={openFullscreen}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openFullscreen();
+            }
+          }}
+          onMouseEnter={() => setIsHoverZooming(true)}
+          onMouseLeave={() => setIsHoverZooming(false)}
+          onMouseMove={handleStageMouseMove}
+          className="aspect-[4/3] rounded-2xl bg-white dark:bg-slate-950 p-2 sm:p-3 flex items-center justify-center overflow-hidden border border-slate-200/80 dark:border-slate-800 relative shadow-inner group cursor-zoom-in select-none"
+        >
           {/* Ambient Spotlight */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-500/10 dark:from-tech-cyan/15 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-500/8 dark:from-tech-cyan/15 via-transparent to-transparent pointer-events-none" />
 
-          {/* Product Image */}
+          {/* Product Image with full-frame clarity & cursor-tracked hover zoom */}
           <img
             src={selectedImage || initialDisplayImage}
             alt={product.name}
@@ -176,11 +263,37 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
               }
             }}
-            className="max-h-full max-w-full object-contain filter drop-shadow-xl group-hover:scale-105 transition-transform duration-500 relative z-10"
+            style={{
+              transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+              transform: isHoverZooming ? 'scale(2.25)' : 'scale(1)',
+            }}
+            className="w-full h-full object-contain filter drop-shadow-lg transition-transform duration-150 ease-out relative z-10 will-change-transform"
           />
 
+          {/* Fullscreen Expand Button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              openFullscreen();
+            }}
+            aria-label="Open full screen image viewer"
+            title="Open full screen"
+            className="absolute top-3 right-3 z-20 p-2 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white border border-white/15 backdrop-blur-sm shadow-md opacity-85 group-hover:opacity-100 transition-opacity cursor-pointer"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+
+          {/* Subtle Hover & Fullscreen Hint */}
+          {!isHoverZooming && (
+            <span className="hidden sm:inline-flex items-center gap-1.5 absolute bottom-3 left-3 z-20 text-[10px] font-mono font-medium bg-slate-900/75 text-slate-100 px-2.5 py-1 rounded-md backdrop-blur-sm border border-white/10 pointer-events-none">
+              <ZoomIn className="w-3 h-3 text-cyan-400" />
+              <span>Hover to zoom • Click for full screen</span>
+            </span>
+          )}
+
           {product.isFeatured && (
-            <span className="absolute top-4 left-4 z-20 bg-tech-blue text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md tracking-wider flex items-center gap-1.5">
+            <span className="absolute top-3 left-3 z-20 bg-tech-blue text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md tracking-wider flex items-center gap-1.5 pointer-events-none">
               <Zap className="w-3 h-3 fill-current" />
               <span>Flagship Hardware</span>
             </span>
@@ -188,11 +301,11 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
           {/* Dynamic spec badge for CPU or verified hardware badge */}
           {product.specifications?.socket ? (
-            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-bold bg-slate-900/80 dark:bg-slate-950/80 text-white px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50">
+            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-bold bg-slate-900/80 dark:bg-slate-950/80 text-white px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50 pointer-events-none">
               {product.specifications.socket}{product.specifications.boostClock ? ` • ${product.specifications.boostClock}` : ''}
             </span>
           ) : product.brandName ? (
-            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-semibold bg-slate-900/80 dark:bg-slate-950/80 text-slate-200 px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50">
+            <span className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-semibold bg-slate-900/80 dark:bg-slate-950/80 text-slate-200 px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-slate-700/50 pointer-events-none">
               Official {product.brandName}
             </span>
           ) : null}
@@ -560,6 +673,146 @@ export function ProductDetailClient({ product }: { product: Product }) {
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Product Image Lightbox */}
+      {isFullscreen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} full screen viewer`}
+          onClick={closeFullscreen}
+          className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 select-none"
+        >
+          {/* Top Bar */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-6xl mx-auto flex items-center justify-between gap-4 py-2 px-4 rounded-2xl bg-white/10 border border-white/15 text-white"
+          >
+            <div className="min-w-0 flex items-center gap-3">
+              <span className="text-xs sm:text-sm font-bold truncate">{product.name}</span>
+              {galleryImages.length > 1 && (
+                <span className="text-[11px] font-mono text-slate-300 shrink-0">
+                  {activeImageIndex + 1} / {galleryImages.length}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setFullscreenZoom(z => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                disabled={fullscreenZoom <= 1}
+                aria-label="Zoom out"
+                className="p-2 rounded-xl hover:bg-white/15 disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-mono w-10 text-center">{fullscreenZoom.toFixed(1)}x</span>
+              <button
+                type="button"
+                onClick={() => setFullscreenZoom(z => Math.min(3, Number((z + 0.5).toFixed(2))))}
+                disabled={fullscreenZoom >= 3}
+                aria-label="Zoom in"
+                className="p-2 rounded-xl hover:bg-white/15 disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              {fullscreenZoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setFullscreenZoom(1)}
+                  aria-label="Reset zoom"
+                  className="p-2 rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={closeFullscreen}
+                aria-label="Close full screen viewer"
+                className="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 transition-colors ml-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Image Stage */}
+          <div className="relative flex-1 w-full max-w-6xl mx-auto flex items-center justify-center overflow-auto my-3">
+            {galleryImages.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepFullscreenImage(-1);
+                }}
+                aria-label="Previous image"
+                className="absolute left-2 sm:left-4 z-20 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/15 backdrop-blur-sm transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
+
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                setFullscreenZoom(z => (z > 1 ? 1 : 2));
+              }}
+              className={`flex items-center justify-center p-2 ${
+                fullscreenZoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            >
+              <img
+                src={selectedImage || initialDisplayImage}
+                alt={product.name}
+                style={{ transform: `scale(${fullscreenZoom})` }}
+                className="max-w-[90vw] max-h-[75vh] object-contain rounded-xl transition-transform duration-200 drop-shadow-[0_25px_50px_rgba(0,0,0,0.85)]"
+              />
+            </div>
+
+            {galleryImages.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepFullscreenImage(1);
+                }}
+                aria-label="Next image"
+                className="absolute right-2 sm:right-4 z-20 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/15 backdrop-blur-sm transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnails */}
+          {galleryImages.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-center gap-2.5 overflow-x-auto py-1"
+            >
+              {galleryImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setSelectedImage(img);
+                    setFullscreenZoom(1);
+                  }}
+                  className={`w-14 h-14 rounded-xl bg-white/10 p-1.5 border-2 transition-all shrink-0 cursor-pointer ${
+                    selectedImage === img
+                      ? 'border-cyan-400 scale-105'
+                      : 'border-white/15 opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-contain" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
