@@ -274,3 +274,28 @@ Deliberately unchanged (documented in the first report): facet/search `noindex` 
 consolidation surface, not indexing mistakes), remaining `>60`-char titles for long
 model-bearing product names, and template section labels repeated across product pages
 (e.g. “Technical Specifications”).
+
+---
+
+## Addendum 3 — single internal 4xx (`report.csv`, 1 URL)
+
+Deep live crawl (all 308 product pages + internal link/src harvest) found exactly two
+distinct 404 assets behind the report:
+
+1. `/images/amd_ryzen_7950x.jpg` — original file was deleted during the Addendum-2
+   compression pass while the live catalogue still references the original filename.
+   Restored at the original path (optimized bytes, 92 kB); Seasonic originals restored
+   the same way. Verified `200 image/jpeg` on the production build.
+2. `/api/upload/<64-hex>.webp` for `server-ram-64gb` (and the same legacy-hash pattern
+   on the Acer Aspire record) — assets exist only on the old local disk, not on the live
+   API host (404). Neither record exists in the repo seed files, so the durable fix is
+   code-side: new `lib/server-product-images.ts` HEAD-verifies every same-origin image
+   field (`primaryImage`, `thumbnail`, `image`, `images[]`, `imageAssets[].url`) during
+   server rendering (home/catalogue/product data loaders, 5-minute in-memory cache) and
+   strips unreachable references so the placeholder fallback renders instead of a 404
+   image. Verified: broken hash → stripped to placeholder; existing asset → kept;
+   external URLs untouched; no `<img>` with a broken hash in rendered output, OG clean.
+
+Recommended admin follow-up (optional, not code-blocking): re-upload the missing images
+for `server-ram-64gb` and `acer-aspire-14-ai-a14-52mt-94h5-c75epf` in the live admin so
+the real photos appear instead of placeholders.

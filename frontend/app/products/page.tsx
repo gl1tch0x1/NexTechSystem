@@ -29,6 +29,7 @@ import {
 } from '@/lib/seo/metadata';
 import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '@/lib/seo/structured-data';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { withVerifiedProductImages } from '@/lib/server-product-images';
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -175,7 +176,8 @@ async function getProductsData(params: Record<string, any>) {
   }
 
   return {
-    products,
+    // Drop same-origin images whose assets are missing upstream (404s).
+    products: await withVerifiedProductImages(products),
     total,
     page,
     limit,

@@ -13,6 +13,7 @@ import { ClientTestimonials } from '@/components/home/ClientTestimonials';
 import { getApiUrl } from '@/lib/api-client';
 import { FALLBACK_HOMEPAGE_CONTENT } from '@/lib/fallback-data';
 import { buildPageMetadata, HOME_SEO } from '@/lib/seo/metadata';
+import { withVerifiedProductImages } from '@/lib/server-product-images';
 import { DEFAULT_CATEGORIES, DEFAULT_BRANDS } from '@/lib/default-taxonomy';
 import {
   getAllCatalogProducts,
@@ -101,7 +102,8 @@ async function getHomeData(): Promise<{
     });
 
     return {
-      products: effectiveProducts,
+      // Strip same-origin images whose assets are missing upstream (404s).
+      products: await withVerifiedProductImages(effectiveProducts),
       categories: enrichedCategories,
       brands: finalBrands.length > 0 ? finalBrands : DEFAULT_BRANDS,
       content: content ? {
@@ -131,7 +133,7 @@ async function getHomeData(): Promise<{
   } catch (err) {
     console.warn('[Home] Failed to load dynamic home data:', err);
     return {
-      products: getAllCatalogProducts(),
+      products: await withVerifiedProductImages(getAllCatalogProducts()),
       categories: getCatalogCategories(),
       brands: getCatalogBrands(),
       content: FALLBACK_HOMEPAGE_CONTENT,

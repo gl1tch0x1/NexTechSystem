@@ -17,6 +17,7 @@ import {
 import { getApiUrl } from '@/lib/api-client';
 import { getCatalogProductBySlug, getAllCatalogProducts } from '@/lib/catalog-service';
 import { buildProductMetadata, cleanSeoText } from '@/lib/seo/metadata';
+import { withVerifiedProductImage, withVerifiedProductImages } from '@/lib/server-product-images';
 import { buildProductJsonLd, buildBreadcrumbJsonLd } from '@/lib/seo/structured-data';
 import { JsonLd } from '@/components/seo/JsonLd';
 
@@ -42,7 +43,13 @@ const getProductData = cache(async (slug: string): Promise<{
     if (res.ok) {
       const json = await res.json();
       if (json.data && json.data.product) {
-        return json.data;
+        // Strip same-origin images whose assets no longer exist upstream
+        // (legacy upload hashes) so the page never renders a 404 image.
+        return {
+          ...json.data,
+          product: await withVerifiedProductImage(json.data.product),
+          relatedProducts: await withVerifiedProductImages(json.data.relatedProducts || []),
+        };
       }
     }
   } catch (err) {
@@ -54,7 +61,11 @@ const getProductData = cache(async (slug: string): Promise<{
     const relatedProducts = all
       .filter(p => p.id !== localProduct.id && (p.categoryId === localProduct.categoryId || p.brandId === localProduct.brandId))
       .slice(0, 4);
-    return { product: localProduct, reviews: [], relatedProducts };
+    return {
+      product: await withVerifiedProductImage(localProduct),
+      reviews: [],
+      relatedProducts: await withVerifiedProductImages(relatedProducts),
+    };
   }
 
   return { product: null, reviews: [], relatedProducts: [] };
