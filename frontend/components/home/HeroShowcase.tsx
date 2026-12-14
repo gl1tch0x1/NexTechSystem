@@ -230,15 +230,15 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
 
             {/* Main Headline */}
             <h1 className="font-heading text-[clamp(2.4rem,4.8vw,3.85rem)] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.06]">
-              Mission-Critical <br />
+              Enterprise Computer <br />
               <span className="text-blue-600 dark:text-blue-400">
-                Compute Infrastructure.
+                Hardware & IT Infrastructure.
               </span>
             </h1>
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl font-normal leading-relaxed">
-              Equip your enterprise with factory-authorized Intel Core i9-14900K CPUs, NVIDIA RTX 4090 24GB GPUs, 2U Dell PowerEdge Xeon Servers, and 100GbE Cisco Infrastructure. Insured GCC same-day dispatch with 5-year ProSupport.
+              Equip your business with factory-authorized Intel Core processors, NVIDIA RTX graphics cards, Dell PowerEdge servers, and Cisco networking infrastructure. Competitive UAE pricing, insured GCC-wide delivery, and manufacturer-backed warranty support.
             </p>
 
             {/* Primary Action CTAs */}

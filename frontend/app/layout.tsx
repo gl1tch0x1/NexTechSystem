@@ -41,11 +41,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'NexTech Systems | Enterprise Computing & Hardware Solutions',
+    default: 'Enterprise IT Hardware Supplier UAE | Computers, Servers & Networking',
     template: '%s | NexTech Systems',
   },
-  description: 'Enterprise computing and hardware solutions, AI workstations, gaming PCs, rack servers and networking equipment across the GCC.',
-  keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'UAE electronics'],
+  description: 'Shop enterprise computer hardware, Intel processors, NVIDIA GPUs, Dell servers and Cisco networking equipment in the UAE. Competitive pricing and GCC delivery.',
+  keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'UAE electronics, Dell Servers UAE, NVIDIA RTX GPU UAE, Cisco Networking Equipment UAE'],
   authors: [{ name: 'NexTech Systems' }],
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   icons: {
