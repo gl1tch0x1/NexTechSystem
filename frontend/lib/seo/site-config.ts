@@ -63,12 +63,13 @@ export function absoluteUrl(path: string): string {
 /** Normalizes a slug to the canonical lowercase hyphenated form. */
 export function normalizeSlug(value: string | null | undefined): string {
   if (!value) return '';
-  let decoded = value;
-  try {
-    decoded = decodeURIComponent(value);
-  } catch {
-    decoded = value;
-  }
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  })();
   return decoded
     .toLowerCase()
     .trim()

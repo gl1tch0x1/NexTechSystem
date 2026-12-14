@@ -104,12 +104,13 @@ export async function proxy(request: NextRequest) {
   // fall through untouched (case-folded only when they differ by case).
   const productSegment = pathname.match(/^\/products\/([^/]+)$/)?.[1];
   if (productSegment) {
-    let decodedSegment = productSegment;
-    try {
-      decodedSegment = decodeURIComponent(productSegment);
-    } catch {
-      decodedSegment = productSegment;
-    }
+    const decodedSegment = (() => {
+      try {
+        return decodeURIComponent(productSegment);
+      } catch {
+        return productSegment;
+      }
+    })();
     // Space-containing segments (e.g. pasted product names) slugify to the
     // canonical hyphenated form before any rendering.
     if (/\s/.test(decodedSegment)) {
