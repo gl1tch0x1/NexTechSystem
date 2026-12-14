@@ -807,7 +807,7 @@ export default function AdminProductsPage() {
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Storefront live preview link */}
                           <Link
-                            href={`/products/${prod.slug || prod.id}`}
+                            href={`/products/${(prod.slug || prod.id || '').toLowerCase()}`}
                             target="_blank"
                             title="View SKU on Storefront"
                             className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-600 dark:hover:text-cyan-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"

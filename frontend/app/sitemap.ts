@@ -58,7 +58,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const category of categories) {
     const matched = products.filter((p) => matchesCategoryFilter(p, category.id));
     if (matched.length === 0) continue;
-    const url = absoluteUrl(`/products?category=${encodeURIComponent(category.id)}`);
+    const url = absoluteUrl(`/products?category=${encodeURIComponent(category.slug || category.id)}`);
     if (seen.has(url)) continue;
     seen.add(url);
     const lastModified = matched
@@ -76,7 +76,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         p.brandName?.toLowerCase() === brand.name.toLowerCase()
     );
     if (matched.length === 0) continue;
-    const url = absoluteUrl(`/products?brand=${encodeURIComponent(brand.id)}`);
+    const url = absoluteUrl(`/products?brand=${encodeURIComponent(brand.slug || brand.id)}`);
     if (seen.has(url)) continue;
     seen.add(url);
     const lastModified = matched

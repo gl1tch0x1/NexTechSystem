@@ -343,10 +343,10 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
     { name: 'Home', path: '/' },
     { name: 'Catalog', path: '/products' },
     ...(categoryObj
-      ? [{ name: categoryObj.name, path: `/products?category=${encodeURIComponent(categoryObj.id)}` }]
+      ? [{ name: categoryObj.name, path: `/products?category=${encodeURIComponent(categoryObj.slug || categoryObj.id)}` }]
       : []),
     ...(brandObj && !categoryObj
-      ? [{ name: brandObj.name, path: `/products?brand=${encodeURIComponent(brandObj.id)}` }]
+      ? [{ name: brandObj.name, path: `/products?brand=${encodeURIComponent(brandObj.slug || brandObj.id)}` }]
       : []),
     ...(seo.isSearch ? [{ name: seo.h1, path: seo.canonicalPath }] : []),
   ];
@@ -372,7 +372,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
               <>
                 <span className="text-slate-300 dark:text-slate-600">/</span>
                 <Link
-                  href={{ pathname: '/products', query: { category: categoryObj.id } }}
+                  href={{ pathname: '/products', query: { category: categoryObj.slug || categoryObj.id } }}
                   className="hover:text-tech-blue dark:hover:text-cyan-400 transition-colors capitalize"
                 >
                   {categoryObj.name}

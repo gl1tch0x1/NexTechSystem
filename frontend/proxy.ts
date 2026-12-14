@@ -110,6 +110,13 @@ export async function proxy(request: NextRequest) {
     } catch {
       decodedSegment = productSegment;
     }
+    // Space-containing segments (e.g. pasted product names) slugify to the
+    // canonical hyphenated form before any rendering.
+    if (/\s/.test(decodedSegment)) {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = `/products/${decodedSegment.trim().toLowerCase().replace(/\s+/g, '-')}`;
+      return NextResponse.redirect(redirectUrl, 308);
+    }
     const canonicalSlug = PRODUCT_SLUG_BY_LEGACY_KEY.get(decodedSegment.toLowerCase());
     if (canonicalSlug && decodedSegment !== canonicalSlug) {
       const redirectUrl = new URL(request.url);

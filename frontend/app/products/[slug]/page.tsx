@@ -16,7 +16,7 @@ import {
 
 import { getApiUrl } from '@/lib/api-client';
 import { getCatalogProductBySlug, getAllCatalogProducts } from '@/lib/catalog-service';
-import { buildProductMetadata } from '@/lib/seo/metadata';
+import { buildProductMetadata, cleanSeoText } from '@/lib/seo/metadata';
 import { buildProductJsonLd, buildBreadcrumbJsonLd } from '@/lib/seo/structured-data';
 import { JsonLd } from '@/components/seo/JsonLd';
 
@@ -68,12 +68,19 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     // unknown SKUs return a genuine 404 status instead of a streamed 200.
     notFound();
   }
-  if (slug !== product.slug) {
+  const canonicalSlug = (product.slug || '').toLowerCase();
+  if (slug !== canonicalSlug) {
     // Same reasoning: the permanent redirect must be decided during
     // metadata resolution, before any streamed shell is sent.
-    permanentRedirect(`/products/${product.slug}`);
+    permanentRedirect(`/products/${canonicalSlug}`);
   }
-  return buildProductMetadata(product);
+  // Same-name catalogue variants (identical product names under several
+  // SKUs) get spec-differentiated titles so they don't collide.
+  const normalizedName = cleanSeoText(product.name || product.title).toLowerCase();
+  const sameNameCount = getAllCatalogProducts().filter(
+    (p) => cleanSeoText(p.name || p.title).toLowerCase() === normalizedName
+  ).length;
+  return buildProductMetadata(product, { differentiate: sameNameCount > 1 });
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
@@ -87,8 +94,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   // Non-canonical slug variants (uppercase, underscores, spaces, legacy
   // id/SKU URLs that resolved via fallback matching) permanently redirect
   // to the one canonical product URL.
-  if (slug !== product.slug) {
-    permanentRedirect(`/products/${product.slug}`);
+  if (slug !== (product.slug || '').toLowerCase()) {
+    permanentRedirect(`/products/${(product.slug || '').toLowerCase()}`);
   }
 
   // Structured data is built strictly from the product record and the
@@ -106,7 +113,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           },
         ]
       : []),
-    { name: product.name, path: `/products/${product.slug}` },
+    { name: product.name, path: `/products/${(product.slug || '').toLowerCase()}` },
   ]);
 
   const hasStoredRating = Boolean(product.rating && product.rating > 0 && product.reviewCount && product.reviewCount > 0);

@@ -25392,10 +25392,10 @@
         "currency":  "AED",
         "stock":  30,
         "lowStockThreshold":  5,
-        "primaryImage":  "/images/amd_ryzen_7950x.jpg",
-        "thumbnail":  "/images/amd_ryzen_7950x.jpg",
+        "primaryImage":  "/images/amd_ryzen_7950x-opt.jpg",
+        "thumbnail":  "/images/amd_ryzen_7950x-opt.jpg",
         "images":  [
-                       "/images/amd_ryzen_7950x.jpg"
+                       "/images/amd_ryzen_7950x-opt.jpg"
                    ],
         "specifications":  {
                                "Processor":  "AMD Ryzen 9 7950X",
@@ -25407,7 +25407,7 @@
         "isFeatured":  true,
         "isActive":  true,
         "approvalStatus":  "APPROVED",
-        "image":  "/images/amd_ryzen_7950x.jpg"
+        "image":  "/images/amd_ryzen_7950x-opt.jpg"
     },
     {
         "id":  "prod_gpu_4090",
@@ -25579,12 +25579,12 @@
         "condition":  "Brand New (Factory Sealed)",
         "description":  "ATX 3.0 \u0026 PCIe 5.0 certified 1600W 80 PLUS Titanium ultra-high efficiency power supply with Japanese capacitors.",
         "images":  [
-                       "/products/seasonic-tx1600.webp"
+                       "/products/seasonic-tx1600-opt.webp"
                    ],
         "createdAt":  "2026-11-20T07:23:58.756Z",
         "updatedAt":  "2026-11-20T07:23:58.756Z",
-        "primaryImage":  "/products/seasonic-tx1600.webp",
-        "thumbnail":  "/products/seasonic-tx1600.webp",
-        "image":  "/products/seasonic-tx1600.webp"
+        "primaryImage":  "/products/seasonic-tx1600-opt.webp",
+        "thumbnail":  "/products/seasonic-tx1600-opt.webp",
+        "image":  "/products/seasonic-tx1600-opt.webp"
     }
 ]

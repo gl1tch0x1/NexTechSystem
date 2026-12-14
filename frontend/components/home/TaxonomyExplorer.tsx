@@ -139,7 +139,7 @@ export function TaxonomyExplorer({ categories = [], products = [] }: TaxonomyExp
               whileHover={{ y: -3, transition: { duration: 0.18 } }}
             >
               <Link
-                href={`/products?category=${cat.id}`}
+                href={`/products?category=${cat.slug || cat.id}`}
                 className="group relative p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 hover:border-tech-blue/50 dark:hover:border-tech-cyan/50 hover:shadow-xl transition-shadow duration-300 flex flex-col justify-between space-y-3 sm:space-y-4 overflow-hidden h-full"
               >
                 <div className="flex items-center justify-between">

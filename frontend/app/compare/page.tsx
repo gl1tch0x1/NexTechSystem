@@ -88,11 +88,14 @@ export default function ComparePage() {
                       <img
                         src={prod.thumbnail || prod.images?.[0]}
                         alt={prod.name}
+                        title={prod.name}
+                        width={600}
+                        height={450}
                         className="max-h-full object-contain"
                       />
                     </div>
                     <Link
-                      href={`/products/${prod.slug}`}
+                      href={`/products/${(prod.slug || '').toLowerCase()}`}
                       className="font-black text-slate-900 dark:text-white line-clamp-2 hover:text-tech-blue text-xs"
                     >
                       {prod.name}
@@ -191,13 +194,39 @@ export default function ComparePage() {
         </div>
       )}
 
+      {/* How-to guidance (always visible, helps first-time comparers) */}
+      <section aria-label="How to compare hardware" className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+        <div className="p-6 rounded-3xl bg-white dark:bg-tech-card border border-slate-200 dark:border-tech-slate">
+          <h2 className="text-base font-black text-slate-900 dark:text-white">How to compare hardware</h2>
+          <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 list-decimal pl-5">
+            <li>Add up to four products with the <strong>Add Component</strong> button above. Start with the models you are actually deciding between.</li>
+            <li>Read down each specification row. A dash means that product does not list that specification.</li>
+            <li>Check availability and warranty side by side before price. The cheapest option is not useful if it is out of stock.</li>
+            <li>Open the full product page for photos, detailed specifications and stock information before you buy.</li>
+          </ol>
+        </div>
+        <div className="p-6 rounded-3xl bg-white dark:bg-tech-card border border-slate-200 dark:border-tech-slate">
+          <h2 className="text-base font-black text-slate-900 dark:text-white">What to check first</h2>
+          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 list-disc pl-5">
+            <li><strong>Processor and graphics:</strong> these decide most day-to-day speed for games, CAD and AI work.</li>
+            <li><strong>Memory and storage:</strong> more RAM helps multitasking. NVMe SSD storage loads apps and files much faster than a hard drive.</li>
+            <li><strong>Display and ports:</strong> check screen size, resolution and the connections you need for your desk setup.</li>
+            <li><strong>Price and warranty:</strong> compare the final price in AED, and check how many years of warranty are included.</li>
+          </ul>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            Still unsure? <Link href="/products" className="font-bold text-tech-blue hover:underline">Browse the full catalogue</Link> or{' '}
+            <Link href="/request-quote" className="font-bold text-tech-blue hover:underline">request a quote</Link> and our team will recommend a shortlist for your workload.
+          </p>
+        </div>
+      </section>
+
       {/* Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
           <div className="bg-white dark:bg-tech-dark w-full max-w-xl rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-tech-slate max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-tech-slate">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Add Product to Compare</h3>
-              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+              <button onClick={() => setModalOpen(false)} aria-label="Close dialog" className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -209,7 +238,7 @@ export default function ComparePage() {
                   className="p-3 rounded-2xl bg-slate-50 dark:bg-tech-slate/40 hover:border-purple-500 border border-slate-200/80 dark:border-transparent flex items-center justify-between cursor-pointer transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <img src={p.thumbnail || p.images?.[0]} alt={p.name} className="w-10 h-10 object-contain" />
+                    <img src={p.thumbnail || p.images?.[0]} alt={p.name} title={p.name} width={80} height={80} className="w-10 h-10 object-contain" />
                     <div>
                       <div className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</div>
                       <div className="text-[11px] text-slate-500">

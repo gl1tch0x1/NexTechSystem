@@ -25,6 +25,10 @@ export default function PrivacyPage() {
         <p className="text-xs text-slate-500 font-mono">
           Last Updated: March 2026 • Governing Law: UAE Federal Decree-Law No. 45 of 2021 (PDPL)
         </p>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+          In short: we collect only the information needed to process your orders and invoices. We never sell your
+          personal data. You can ask us at any time to see, correct or delete your information.
+        </p>
       </div>
 
       {/* Content Sections */}

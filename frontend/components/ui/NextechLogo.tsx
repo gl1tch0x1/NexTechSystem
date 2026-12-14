@@ -17,7 +17,7 @@ export function NextechLogo({
     return (
       <div className="w-14 h-14 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-lg shadow-blue-500/15 p-2 flex items-center justify-center shrink-0">
         <img
-          src="/images/nextech-logo.png"
+          src="/images/nextech-logo.webp"
           alt={alt}
           width={size}
           height={size}
@@ -30,7 +30,7 @@ export function NextechLogo({
 
   return (
     <img
-      src="/images/nextech-logo.png"
+      src="/images/nextech-logo.webp"
       alt={alt}
       width={size}
       height={size}

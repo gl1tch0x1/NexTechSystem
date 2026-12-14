@@ -946,7 +946,10 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={it.image || (it as any).thumbnail || DEFAULT_PRODUCT_PLACEHOLDER}
-                      alt=""
+                      alt={it.productName || 'Product thumbnail'}
+                      title={it.productName || 'Product thumbnail'}
+                      width={72}
+                      height={72}
                       className="w-9 h-9 rounded-xl object-cover bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
                     />
                     <div className="min-w-0">

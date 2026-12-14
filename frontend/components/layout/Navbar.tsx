@@ -71,11 +71,11 @@ const NAV_CATEGORIES: NavCategory[] = [
       {
         heading: 'Hardware Categories',
         links: [
-          { title: 'Laptops & Mobile Workstations', href: '/products?category=cat_laptops', description: 'Intel Core Ultra & AMD Ryzen AI systems' },
-          { title: 'Processors & Enterprise CPUs', href: '/products?category=cat_components', description: 'Intel Core 14th Gen, Xeon & AMD Ryzen' },
-          { title: 'Discrete Graphics & AI Accelerators', href: '/products?category=cat_components', description: 'NVIDIA RTX 40-series and CUDA workstations' },
-          { title: 'High-Speed NVMe & Enterprise SSDs', href: '/products?category=cat_storage', description: 'PCIe Gen5 / Gen4 ultra-fast datacenter storage' },
-          { title: 'Enterprise Rackmount Servers', href: '/products?category=cat_servers', description: '1U/2U High-density compute & virtualization' },
+          { title: 'Laptops & Mobile Workstations', href: '/products?category=laptops', description: 'Intel Core Ultra & AMD Ryzen AI systems' },
+          { title: 'Processors & Enterprise CPUs', href: '/products?category=processors', description: 'Intel Core 14th Gen, Xeon & AMD Ryzen' },
+          { title: 'Discrete Graphics & AI Accelerators', href: '/products?category=gpus', description: 'NVIDIA RTX 40-series and CUDA workstations' },
+          { title: 'High-Speed NVMe & Enterprise SSDs', href: '/products?category=storage-drives', description: 'PCIe Gen5 / Gen4 ultra-fast datacenter storage' },
+          { title: 'Enterprise Rackmount Servers', href: '/products?category=servers', description: '1U/2U High-density compute & virtualization' },
         ],
       },
       {
@@ -99,24 +99,24 @@ const NAV_CATEGORIES: NavCategory[] = [
   {
     id: 'laptops',
     label: 'Laptops',
-    href: '/products?category=cat_laptops',
+    href: '/products?category=laptops',
     sections: [
       {
         heading: 'Form Factors & Categories',
         links: [
-          { title: 'Mobile Workstations', href: '/products?category=cat_laptops&type=workstation', description: 'Extreme CPU & GPU power for CAD, 3D & software engineering' },
-          { title: 'Executive Ultrabooks', href: '/products?category=cat_laptops&type=business', description: 'Ultra-thin lightweight chassis with all-day battery efficiency' },
-          { title: 'High-Performance Gaming Laptops', href: '/products?category=cat_laptops&type=gaming', description: 'GeForce RTX 4080/4070 series with high refresh QHD displays' },
-          { title: 'AI-Accelerated Laptops', href: '/products?category=cat_laptops&type=ai', badge: 'NPU Core', badgeColor: 'blue', description: 'Intel Core Ultra & AMD Ryzen AI with dedicated neural silicon' },
+          { title: 'Mobile Workstations', href: '/products?category=laptops&type=workstation', description: 'Extreme CPU & GPU power for CAD, 3D & software engineering' },
+          { title: 'Executive Ultrabooks', href: '/products?category=laptops&type=business', description: 'Ultra-thin lightweight chassis with all-day battery efficiency' },
+          { title: 'High-Performance Gaming Laptops', href: '/products?category=laptops&type=gaming', description: 'GeForce RTX 4080/4070 series with high refresh QHD displays' },
+          { title: 'AI-Accelerated Laptops', href: '/products?category=laptops&type=ai', badge: 'NPU Core', badgeColor: 'blue', description: 'Intel Core Ultra & AMD Ryzen AI with dedicated neural silicon' },
         ],
       },
       {
         heading: 'Featured OEM Series',
         links: [
-          { title: 'Lenovo Legion 5 & ThinkPad Pro', href: '/products?search=Lenovo', description: 'Dual-fan coldfront cooling with certified enterprise endurance' },
-          { title: 'Acer Aspire AI & Nitro Series', href: '/products?search=Acer', description: 'Swift AI compute with DDR5 & multi-lane PCIe 4.0 expansion' },
-          { title: 'HP ZBook & ProBook Systems', href: '/products?search=HP', description: 'Military-spec durability with Wolf Pro Security built-in' },
-          { title: 'Bespoke RAM & SSD Upgrades', href: '/products?category=cat_laptops', badge: 'Custom', badgeColor: 'amber', description: 'Request bespoke 32GB/64GB factory memory configurations' },
+          { title: 'Lenovo Legion 5 & ThinkPad Pro', href: '/products?search=lenovo', description: 'Dual-fan coldfront cooling with certified enterprise endurance' },
+          { title: 'Acer Aspire AI & Nitro Series', href: '/products?search=acer', description: 'Swift AI compute with DDR5 & multi-lane PCIe 4.0 expansion' },
+          { title: 'HP ZBook & ProBook Systems', href: '/products?search=hp', description: 'Military-spec durability with Wolf Pro Security built-in' },
+          { title: 'Bespoke RAM & SSD Upgrades', href: '/products?category=laptops', badge: 'Custom', badgeColor: 'amber', description: 'Request bespoke 32GB/64GB factory memory configurations' },
         ],
       },
     ],
@@ -124,31 +124,31 @@ const NAV_CATEGORIES: NavCategory[] = [
       tag: 'Featured Workstation',
       title: 'Lenovo Legion 5 15IRX10',
       description: 'Intel Core i7-14650HX 16-Core with RTX 4060 8GB, 16GB DDR5-5600, 1TB Gen4 NVMe, and 165Hz IPS 100% sRGB display.',
-      href: '/products?search=Legion',
+      href: '/products?search=legion',
       ctaText: 'View Laptop Lineup',
     },
   },
   {
     id: 'components',
     label: 'Processors & GPUs',
-    href: '/products?category=cat_components',
+    href: '/products?category=components',
     sections: [
       {
         heading: 'Processors & Compute Nodes',
         links: [
-          { title: 'Intel Core 14th Gen & Core Ultra', href: '/products?category=cat_components&brand=Intel', badge: 'LGA1700', badgeColor: 'blue', description: 'i9-14900K 24-core flagship with up to 6.0 GHz boost' },
-          { title: 'AMD Ryzen 9000 & 7000 Series', href: '/products?category=cat_components&brand=AMD', badge: 'AM5', badgeColor: 'amber', description: 'Zen 5 desktop architectures with high multi-threaded performance' },
-          { title: 'Server Processors (Xeon & EPYC)', href: '/products?category=cat_components&type=server', description: 'High-density multi-lane compute for enterprise virtualization' },
-          { title: 'Z790 & X670E Motherboards', href: '/products?category=cat_components&type=motherboards', description: 'Enthusiast VRM power stages with PCIe 5.0 and DDR5 lanes' },
+          { title: 'Intel Core 14th Gen & Core Ultra', href: '/products?category=processors&brand=intel', badge: 'LGA1700', badgeColor: 'blue', description: 'i9-14900K 24-core flagship with up to 6.0 GHz boost' },
+          { title: 'AMD Ryzen 9000 & 7000 Series', href: '/products?category=processors&brand=amd', badge: 'AM5', badgeColor: 'amber', description: 'Zen 5 desktop architectures with high multi-threaded performance' },
+          { title: 'Server Processors (Xeon & EPYC)', href: '/products?category=processors', description: 'High-density multi-lane compute for enterprise virtualization' },
+          { title: 'Z790 & X670E Motherboards', href: '/products?category=motherboards', description: 'Enthusiast VRM power stages with PCIe 5.0 and DDR5 lanes' },
         ],
       },
       {
         heading: 'Graphics & Accelerators',
         links: [
-          { title: 'NVIDIA GeForce RTX 4090 / 4080', href: '/products?category=cat_components&brand=NVIDIA', badge: 'Ada Lovelace', badgeColor: 'emerald', description: 'Ultimate gaming and 3D rendering with DLSS 3 frame generation' },
-          { title: 'NVIDIA RTX Enterprise & AI Ada', href: '/products?category=cat_components&type=enterprise-gpu', description: 'Massive VRAM capacities for LLM fine-tuning and AI development' },
-          { title: 'High-Wattage ATX 3.0 Power Supplies', href: '/products?category=cat_components&type=psu', description: 'Native 12VHPWR PCIe 5.0 80+ Gold and Platinum efficiency' },
-          { title: 'Liquid & Air Cooling Solutions', href: '/products?category=cat_components&type=cooling', description: '360mm AIO radiators and dual-tower high-CFM air coolers' },
+          { title: 'NVIDIA GeForce RTX 4090 / 4080', href: '/products?category=gpus&brand=nvidia', badge: 'Ada Lovelace', badgeColor: 'emerald', description: 'Ultimate gaming and 3D rendering with DLSS 3 frame generation' },
+          { title: 'NVIDIA RTX Enterprise & AI Ada', href: '/products?category=gpus', description: 'Massive VRAM capacities for LLM fine-tuning and AI development' },
+          { title: 'High-Wattage ATX 3.0 Power Supplies', href: '/products?category=power-supplies', description: 'Native 12VHPWR PCIe 5.0 80+ Gold and Platinum efficiency' },
+          { title: 'Liquid & Air Cooling Solutions', href: '/products?category=components', description: '360mm AIO radiators and dual-tower high-CFM air coolers' },
         ],
       },
     ],
@@ -156,31 +156,31 @@ const NAV_CATEGORIES: NavCategory[] = [
       tag: 'Flagship Compute',
       title: 'Intel Core i9-14900K',
       description: '24 cores, 32 threads, 36MB Intel Smart Cache, unlocked multiplier for extreme rendering workloads.',
-      href: '/products?search=14900K',
+      href: '/products?search=14900k',
       ctaText: 'Explore Processors',
     },
   },
   {
     id: 'storage',
     label: 'Storage & NVMe SSDs',
-    href: '/products?category=cat_storage',
+    href: '/products?category=storage-drives',
     sections: [
       {
         heading: 'Solid State & NVMe Drives',
         links: [
-          { title: 'PCIe Gen5 M.2 NVMe SSDs', href: '/products?category=cat_storage&speed=gen5', badge: '14,000 MB/s', badgeColor: 'emerald', description: 'Next-generation sequential read and write speeds for heavy I/O' },
-          { title: 'PCIe Gen4 M.2 NVMe High-End', href: '/products?category=cat_storage&speed=gen4', description: 'Samsung 990 PRO, Kingston KC3000 & WD Black SN850X' },
-          { title: 'Enterprise SAS & U.2 / U.3 SSDs', href: '/products?category=cat_storage&type=enterprise', description: 'Continuous 24/7 duty cycle drives with power-loss protection' },
-          { title: 'High-Density 3.5" Enterprise HDDs', href: '/products?category=cat_storage&type=hdd', description: 'Seagate Exos & WD Gold 16TB to 24TB RAID storage' },
+          { title: 'PCIe Gen5 M.2 NVMe SSDs', href: '/products?category=storage-drives&speed=gen5', badge: '14,000 MB/s', badgeColor: 'emerald', description: 'Next-generation sequential read and write speeds for heavy I/O' },
+          { title: 'PCIe Gen4 M.2 NVMe High-End', href: '/products?category=storage-drives&speed=gen4', description: 'Samsung 990 PRO, Kingston KC3000 & WD Black SN850X' },
+          { title: 'Enterprise SAS & U.2 / U.3 SSDs', href: '/products?category=storage-drives&type=enterprise', description: 'Continuous 24/7 duty cycle drives with power-loss protection' },
+          { title: 'High-Density 3.5" Enterprise HDDs', href: '/products?category=storage-drives&type=hdd', description: 'Seagate Exos & WD Gold 16TB to 24TB RAID storage' },
         ],
       },
       {
         heading: 'System Memory & Expansion',
         links: [
-          { title: 'DDR5 High-Speed Desktop Kits', href: '/products?category=cat_components&type=ram', badge: '6000MHz+', badgeColor: 'blue', description: 'Low-latency AMD EXPO and Intel XMP 3.0 memory kits' },
-          { title: 'ECC Registered Server Memory', href: '/products?category=cat_components&type=ecc', description: 'Multi-bit error checking for mission-critical infrastructure' },
-          { title: 'Rugged Portable & Thunderbolt SSDs', href: '/products?category=cat_storage&type=external', description: 'Shock-resistant USB 3.2 Gen2x2 and Thunderbolt 4 drives' },
-          { title: 'M.2 Aluminum Heatsinks & Docks', href: '/products?category=cat_components&type=accessories', description: 'High-efficiency passive dissipation and multi-bay enclosures' },
+          { title: 'DDR5 High-Speed Desktop Kits', href: '/products?category=ram', badge: '6000MHz+', badgeColor: 'blue', description: 'Low-latency AMD EXPO and Intel XMP 3.0 memory kits' },
+          { title: 'ECC Registered Server Memory', href: '/products?category=ram', description: 'Multi-bit error checking for mission-critical infrastructure' },
+          { title: 'Rugged Portable & Thunderbolt SSDs', href: '/products?category=storage-drives', description: 'Shock-resistant USB 3.2 Gen2x2 and Thunderbolt 4 drives' },
+          { title: 'M.2 Aluminum Heatsinks & Docks', href: '/products?category=accessories', description: 'High-efficiency passive dissipation and multi-bay enclosures' },
         ],
       },
     ],
@@ -188,29 +188,29 @@ const NAV_CATEGORIES: NavCategory[] = [
       tag: 'Tier-1 Storage',
       title: 'Samsung 990 PRO 2TB NVMe',
       description: 'Sequential read speeds up to 7,450 MB/s with smart thermal control and 1200 TBW endurance rating.',
-      href: '/products?search=990+PRO',
+      href: '/products?search=990+pro',
       ctaText: 'View Storage Range',
     },
   },
   {
     id: 'servers',
     label: 'Servers & Enterprise',
-    href: '/products?category=cat_servers',
+    href: '/products?category=servers',
     sections: [
       {
         heading: 'Rackmount & Compute Nodes',
         links: [
-          { title: '1U & 2U Enterprise Rack Servers', href: '/products?category=cat_servers&form=rack', description: 'Dell PowerEdge & HPE ProLiant multi-core virtualization engines' },
-          { title: 'Dual-Socket AI Compute Platforms', href: '/products?category=cat_servers&type=compute', description: 'High-density multi-GPU chassis for deep learning clusters' },
-          { title: 'Enterprise NAS & SAN Storage Vaults', href: '/products?category=cat_servers&type=san', description: 'Multi-bay 10GbE network attached arrays with RAID protection' },
-          { title: 'Server Rack Enclosures & PDUs', href: '/products?category=cat_servers&type=enclosures', description: '42U datacenter racks with metered and switched power strips' },
+          { title: '1U & 2U Enterprise Rack Servers', href: '/products?category=servers&form=rack', description: 'Dell PowerEdge & HPE ProLiant multi-core virtualization engines' },
+          { title: 'Dual-Socket AI Compute Platforms', href: '/products?category=servers&type=compute', description: 'High-density multi-GPU chassis for deep learning clusters' },
+          { title: 'Enterprise NAS & SAN Storage Vaults', href: '/products?category=servers&type=san', description: 'Multi-bay 10GbE network attached arrays with RAID protection' },
+          { title: 'Server Rack Enclosures & PDUs', href: '/products?category=servers&type=enclosures', description: '42U datacenter racks with metered and switched power strips' },
         ],
       },
       {
         heading: 'Enterprise Solutions & SLAs',
         links: [
-          { title: 'Custom RAID & OS Pre-installation', href: '/products?category=cat_servers', badge: 'Bespoke', badgeColor: 'amber', description: 'Custom hardware array setup and hypervisor provisioning' },
-          { title: 'Hot-Swap Redundant Power Modules', href: '/products?category=cat_components&type=psu', description: 'Platinum and Titanium certified hot-pluggable server supplies' },
+          { title: 'Custom RAID & OS Pre-installation', href: '/products?category=servers', badge: 'Bespoke', badgeColor: 'amber', description: 'Custom hardware array setup and hypervisor provisioning' },
+          { title: 'Hot-Swap Redundant Power Modules', href: '/products?category=power-supplies', description: 'Platinum and Titanium certified hot-pluggable server supplies' },
           { title: 'Enterprise Hardware SLAs', href: '/warranty', description: 'Next-business-day on-site technical support across the UAE' },
           { title: 'Volume B2B Project Procurement', href: '/request-quote', badge: 'Corporate', badgeColor: 'blue', description: 'Direct distributor pricing and dedicated account managers' },
         ],
@@ -220,31 +220,31 @@ const NAV_CATEGORIES: NavCategory[] = [
       tag: 'Datacenter Solution',
       title: 'High-Density 2U Rack Servers',
       description: 'Scalable dual-processor architectures designed for virtualization, database hosting, and private enterprise cloud.',
-      href: '/products?category=cat_servers',
+      href: '/products?category=servers',
       ctaText: 'Inquire for Enterprise',
     },
   },
   {
     id: 'networking',
     label: 'Networking & PoE',
-    href: '/products?category=cat_networking',
+    href: '/products?category=networking',
     sections: [
       {
         heading: 'Switching & Core Infrastructure',
         links: [
-          { title: '10GbE & 100GbE Managed Switches', href: '/products?category=cat_networking&type=managed-switch', badge: '10GbE SFP+', badgeColor: 'emerald', description: 'Low-latency L2+/L3 switches with non-blocking switching fabrics' },
-          { title: 'PoE+ Gigabit Edge Switches', href: '/products?category=cat_networking&type=poe', description: 'Power over Ethernet up to 370W for cameras and access points' },
-          { title: 'Enterprise Hardware Firewalls', href: '/products?category=cat_networking&type=firewalls', description: 'Next-generation threat protection and multi-WAN balancing' },
-          { title: 'Core Rackmount Routers', href: '/products?category=cat_networking&type=routers', description: 'High-throughput enterprise routing with BGP & OSPF routing' },
+          { title: '10GbE & 100GbE Managed Switches', href: '/products?category=networking&type=managed-switch', badge: '10GbE SFP+', badgeColor: 'emerald', description: 'Low-latency L2+/L3 switches with non-blocking switching fabrics' },
+          { title: 'PoE+ Gigabit Edge Switches', href: '/products?category=networking&type=poe', description: 'Power over Ethernet up to 370W for cameras and access points' },
+          { title: 'Enterprise Hardware Firewalls', href: '/products?category=networking&type=firewalls', description: 'Next-generation threat protection and multi-WAN balancing' },
+          { title: 'Core Rackmount Routers', href: '/products?category=networking&type=routers', description: 'High-throughput enterprise routing with BGP & OSPF routing' },
         ],
       },
       {
         heading: 'Connectivity & Optical Links',
         links: [
-          { title: 'Wi-Fi 7 & 6E Access Points', href: '/products?category=cat_networking&type=wifi', badge: 'Wi-Fi 7', badgeColor: 'blue', description: 'Ultra-dense multi-user MIMO for office and campus deployments' },
-          { title: 'SFP+ & QSFP28 Transceivers & DACs', href: '/products?category=cat_networking&type=optical', description: '10G/25G/100G multi-mode and single-mode optical modules' },
-          { title: 'Cat6A / Cat7 Shielded Cabling', href: '/products?category=cat_accessories', description: 'Snagless shielded twisted pair patch cords for 10Gbps runs' },
-          { title: 'Keystone Patch Panels & Organizers', href: '/products?category=cat_networking', description: '19-inch high-density horizontal and vertical cable management' },
+          { title: 'Wi-Fi 7 & 6E Access Points', href: '/products?category=networking&type=wifi', badge: 'Wi-Fi 7', badgeColor: 'blue', description: 'Ultra-dense multi-user MIMO for office and campus deployments' },
+          { title: 'SFP+ & QSFP28 Transceivers & DACs', href: '/products?category=networking&type=optical', description: '10G/25G/100G multi-mode and single-mode optical modules' },
+          { title: 'Cat6A / Cat7 Shielded Cabling', href: '/products?category=accessories', description: 'Snagless shielded twisted pair patch cords for 10Gbps runs' },
+          { title: 'Keystone Patch Panels & Organizers', href: '/products?category=networking', description: '19-inch high-density horizontal and vertical cable management' },
         ],
       },
     ],
@@ -252,7 +252,7 @@ const NAV_CATEGORIES: NavCategory[] = [
       tag: 'Enterprise Network',
       title: 'Managed Multi-Gig Infrastructure',
       description: 'High-reliability networking engineered for seamless zero-packet-drop communication across campus environments.',
-      href: '/products?category=cat_networking',
+      href: '/products?category=networking',
       ctaText: 'Explore Networking',
     },
   },
@@ -420,7 +420,7 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0">
           <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-md shadow-slate-200/60 dark:shadow-black/30 group-hover:scale-105 group-hover:shadow-blue-500/20 transition-all duration-300 shrink-0 flex items-center justify-center p-0.5">
             <img
-              src="/images/nextech-logo.png"
+              src="/images/nextech-logo.webp"
               alt="NexTech Systems Logo"
               width={40}
               height={40}

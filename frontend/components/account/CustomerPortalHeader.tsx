@@ -120,6 +120,8 @@ export function CustomerPortalHeader({
                   <img
                     src={user.avatar}
                     alt={user.name || 'Customer'}
+                    width={128}
+                    height={128}
                     className="w-full h-full object-cover"
                   />
                 ) : user?.name ? (

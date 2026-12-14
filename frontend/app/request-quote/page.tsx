@@ -119,7 +119,7 @@ export default function RequestQuotePage() {
               <BadgePercent className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">Wholesale Volume Tiers</h3>
+              <h2 className="text-xs font-bold text-slate-900 dark:text-white">Wholesale Volume Tiers</h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 Tier-1 direct manufacturer margins for batch server and laptop deployments.
               </p>
@@ -131,7 +131,7 @@ export default function RequestQuotePage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">Tax-Compliant TRN Invoices</h3>
+              <h2 className="text-xs font-bold text-slate-900 dark:text-white">Tax-Compliant TRN Invoices</h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 Full Federal Tax Authority (FTA) 5% VAT compliant legal electronic billing.
               </p>
@@ -143,7 +143,7 @@ export default function RequestQuotePage() {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">24h Dubai Hub Dispatch</h3>
+              <h2 className="text-xs font-bold text-slate-900 dark:text-white">24h Dubai Hub Dispatch</h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 Direct release from JAFZA and Deira logistics centers across UAE and GCC.
               </p>

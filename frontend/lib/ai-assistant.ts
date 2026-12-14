@@ -136,7 +136,7 @@ export function generateStoreAIResponse(
       return {
         text: `**${topProduct.name}**\n\n- **Price**: ${priceDisplay}\n- **Availability**: ${isOut ? 'Sold Out / Out of Stock' : `In Stock (${topProduct.stock} units)`}\n- **Brand / Origin**: ${topProduct.brandName} (Official Warranty)\n${specSummary ? `\n**Technical Specs**:\n${specSummary}` : ''}`,
         links: [
-          { label: `View ${topProduct.name.slice(0, 24)}...`, url: `/products/${topProduct.slug}` },
+          { label: `View ${topProduct.name.slice(0, 24)}...`, url: `/products/${(topProduct.slug || '').toLowerCase()}` },
           { label: 'PC Builder Matrix', url: '/pc-builder' }
         ]
       };

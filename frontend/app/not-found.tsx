@@ -21,7 +21,10 @@ import {
 } from 'lucide-react';
 import { buildNoindexMetadata } from '@/lib/seo/metadata';
 
-export const metadata = buildNoindexMetadata('Page Not Found | NexTech Systems');
+export const metadata = buildNoindexMetadata(
+  'Page Not Found | NexTech Systems',
+  'This page could not be found at NexTech Systems. Browse the computer hardware catalogue or build a custom PC instead.'
+);
 
 /**
  * Creative 404 — "signal lost" datasheet aesthetic.
@@ -70,11 +73,11 @@ export default function NotFound() {
   ];
 
   const popularSearches = [
-    { label: 'RTX 4090', href: '/products?search=RTX%204090' },
-    { label: 'Gaming laptops', href: '/products?category=cat_gaming_laptops' },
-    { label: 'Dell PowerEdge', href: '/products?brand=brand_dell' },
-    { label: 'DDR5 memory', href: '/products?category=cat_ram' },
-    { label: 'NVMe SSDs', href: '/products?category=cat_storage' },
+    { label: 'Graphics cards', href: '/products?category=gpus' },
+    { label: 'Gaming laptops', href: '/products?category=gaming-laptops' },
+    { label: 'Dell PowerEdge', href: '/products?brand=dell' },
+    { label: 'DDR5 memory', href: '/products?category=ram' },
+    { label: 'NVMe SSDs', href: '/products?category=storage-drives' },
   ];
 
   return (

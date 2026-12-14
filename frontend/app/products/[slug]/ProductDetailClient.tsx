@@ -312,6 +312,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <img
             src={selectedImage || initialDisplayImage}
             alt={product.name}
+            title={product.name}
             width={800}
             height={600}
             fetchPriority="high"
@@ -804,6 +805,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 <img
                   src={selectedImage || initialDisplayImage}
                   alt={product.name}
+                  title={product.name}
+                  width={1200}
+                  height={900}
                   style={{ transform: `scale(${fullscreenZoom})` }}
                   className="max-w-[90vw] max-h-[75vh] object-contain rounded-xl transition-transform duration-200 drop-shadow-[0_25px_50px_rgba(0,0,0,0.85)]"
                 />

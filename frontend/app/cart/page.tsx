@@ -60,7 +60,7 @@ export default function CartPage() {
           <Lock className="w-10 h-10" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Sign In to Access Your Cart</h2>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Sign In to Access Your Cart</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
             Your shopping cart is private and securely tied to your verified account. Please sign in or register to view your personal cart, reserve enterprise stock, and complete checkout.
           </p>
@@ -90,7 +90,7 @@ export default function CartPage() {
           <ShoppingBag className="w-10 h-10" />
         </div>
         <div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white">Your Shopping Cart is Empty</h2>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Your Shopping Cart is Empty</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
             Explore our enterprise hardware catalog, configurable PC Builder matrix, or high-performance servers.
           </p>
@@ -143,6 +143,9 @@ export default function CartPage() {
                   <img
                     src={item.image || DEFAULT_PRODUCT_PLACEHOLDER}
                     alt={item.productName}
+                    title={item.productName}
+                    width={128}
+                    height={128}
                     className="max-h-full max-w-full object-contain"
                   />
                 </div>
@@ -156,7 +159,7 @@ export default function CartPage() {
                   </div>
 
                   <Link
-                    href={`/products/${item.slug || item.productId}`}
+                    href={`/products/${(item.slug || item.productId || '').toLowerCase()}`}
                     className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white hover:text-tech-blue dark:hover:text-tech-cyan truncate block transition-colors"
                   >
                     {item.productName || 'Hardware Product'}

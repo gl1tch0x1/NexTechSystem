@@ -85,13 +85,13 @@ test('product SEO is unique, bounded and free of undefined values', () => {
 test('catalogue SEO: category and brand landings are indexable with normalized canonicals', () => {
   const byCategory = resolveCatalogSeo({ category: 'processors' }, categories, brands, { categoryCount: 4 });
   assert.equal(byCategory.indexing, true);
-  assert.equal(byCategory.canonicalPath, '/products?category=cat_processors');
+  assert.equal(byCategory.canonicalPath, '/products?category=processors');
   assert.equal(byCategory.h1, 'Processors (CPUs)');
   assert.ok(byCategory.title.includes('Processors (CPUs)'));
 
   const byBrand = resolveCatalogSeo({ brand: 'dell' }, categories, brands, { brandCount: 28 });
   assert.equal(byBrand.indexing, true);
-  assert.equal(byBrand.canonicalPath, '/products?brand=brand_dell');
+  assert.equal(byBrand.canonicalPath, '/products?brand=dell');
   assert.equal(byBrand.h1, 'Dell Products');
 });
 
@@ -103,7 +103,7 @@ test('catalogue SEO: search, sorts and facet combinations are noindex with clean
 
   const sorted = resolveCatalogSeo({ category: 'cat_processors', sort: 'price_asc' }, categories, brands);
   assert.equal(sorted.indexing, false);
-  assert.equal(sorted.canonicalPath, '/products?category=cat_processors');
+  assert.equal(sorted.canonicalPath, '/products?category=processors');
 
   const faceted = resolveCatalogSeo({ category: 'cat_processors', minPrice: '100' }, categories, brands);
   assert.equal(faceted.indexing, false);
@@ -115,7 +115,8 @@ test('catalogue SEO: search, sorts and facet combinations are noindex with clean
 test('catalogue SEO: pagination keeps a self-referencing canonical (never page 1)', () => {
   const page = resolveCatalogSeo({ category: 'cat_storage', page: '3' }, categories, brands);
   assert.equal(page.indexing, true);
-  assert.equal(page.canonicalPath, '/products?category=cat_storage&page=3');
+  assert.equal(page.canonicalPath, '/products?category=storage-drives&page=3');
+  assert.ok(page.h1.includes('Page 3'), page.h1);
 
   const basePage = resolveCatalogSeo({ page: '2' }, categories, brands);
   assert.equal(basePage.indexing, true);
@@ -183,8 +184,8 @@ test('same-name variants get spec-differentiated unique titles', () => {
     slug: 'test-widget-x100-b',
     specifications: { Processor: 'Intel Core i5-13420H', RAM: '8GB' },
   });
-  const a = buildProductSeo(base);
-  const b = buildProductSeo(other);
+  const a = buildProductSeo(base, { differentiate: true });
+  const b = buildProductSeo(other, { differentiate: true });
   assert.notEqual(a.title, b.title);
   assert.ok(a.title.includes('16GB'), a.title);
   assert.ok(b.title.includes('8GB'), b.title);

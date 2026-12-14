@@ -97,6 +97,11 @@ function WishlistContent() {
                 <img
                   src={product.thumbnail || product.images?.[0] || DEFAULT_PRODUCT_PLACEHOLDER}
                   alt={product.name}
+                  title={product.name}
+                  width={600}
+                  height={450}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                 />
                 <button
@@ -126,7 +131,7 @@ function WishlistContent() {
                 </div>
 
                 <Link
-                  href={`/products/${product.slug}`}
+                  href={`/products/${(product.slug || '').toLowerCase()}`}
                   className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 hover:text-tech-blue dark:hover:text-tech-cyan transition-colors"
                 >
                   {product.name}

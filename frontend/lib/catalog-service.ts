@@ -214,12 +214,16 @@ export function getCatalogProductBySlug(slug: string): Product | null {
   try { decoded = decodeURIComponent(slug).toLowerCase().trim(); } catch {}
   const slugified = decoded.replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
+  const normalizeForCompare = (v?: string) =>
+    (v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
   return (
     catalogProductsStore.find(
       p =>
         p.slug?.toLowerCase() === clean ||
         p.slug?.toLowerCase() === decoded ||
         (slugified && p.slug?.toLowerCase() === slugified) ||
+        (slugified && normalizeForCompare(p.slug) === slugified) ||
         p.id?.toLowerCase() === clean ||
         p.id?.toLowerCase() === decoded ||
         p.sku?.toLowerCase() === clean ||

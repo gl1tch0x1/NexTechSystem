@@ -388,6 +388,10 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                     key={selectedTabId}
                     src={resolvedImage}
                     alt={displayName}
+                    title={displayName}
+                    width={1200}
+                    height={900}
+                    fetchPriority="high"
                     onError={handleProductImageError}
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{
@@ -448,7 +452,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <AnimatePresence mode="wait">
-                      <motion.h3
+                      <motion.p
                         key={selectedTabId}
                         initial={{ opacity: 0, y: 3 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -457,7 +461,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                         className="font-heading text-xs sm:text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate tracking-tight drop-shadow-xs"
                       >
                         {displayName}
-                      </motion.h3>
+                      </motion.p>
                     </AnimatePresence>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -547,7 +551,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                     </motion.button>
 
                     <Link
-                      href={matchedProduct?.slug ? `/products/${matchedProduct.slug}` : '/products'}
+                      href={matchedProduct?.slug ? `/products/${matchedProduct.slug.toLowerCase()}` : '/products'}
                       className="py-2.5 px-3.5 rounded-xl bg-white/60 hover:bg-white/80 dark:bg-slate-900/60 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shrink-0 border border-white/70 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 backdrop-blur-md"
                     >
                       <span>Datasheet</span>
@@ -615,6 +619,7 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
               <img
                 src={resolvedImage}
                 alt={displayName}
+                title={displayName}
                 width={1200}
                 height={900}
                 loading="lazy"

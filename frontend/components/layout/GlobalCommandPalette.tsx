@@ -116,7 +116,7 @@ export function GlobalCommandPalette() {
   // Navigate to item
   const handleSelectProduct = useCallback((product: Product) => {
     setIsOpen(false);
-    router.push(`/products/${product.slug || product.id}`);
+    router.push(`/products/${(product.slug || product.id || '').toLowerCase()}`);
   }, [router]);
 
   const handleSelectShortcut = useCallback((href: string) => {
@@ -220,7 +220,10 @@ export function GlobalCommandPalette() {
                           <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-300/60 dark:border-slate-700/60">
                             <img
                               src={prod.primaryImage || DEFAULT_PRODUCT_PLACEHOLDER}
-                              alt=""
+                              alt={prod.name}
+                              title={prod.name}
+                              width={80}
+                              height={80}
                               className="w-full h-full object-cover"
                             />
                           </div>

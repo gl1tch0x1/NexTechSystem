@@ -218,3 +218,59 @@ client/server API call path (77 distinct) resolves to a frontend BFF or backend 
 (79 + 163 patterns). Suites: frontend `tsc` ✅, backend `tsc` ✅, backend unit **214/214** ✅,
 backend e2e ✅ (after fix), frontend tests **28/28** ✅ (15 pre-existing + 13 SEO, run via
 the backend's `tsx` loader: `node --import ../backend/node_modules/tsx/dist/loader.mjs --test tests/*.test.ts`).
+
+---
+
+## Addendum 2 — second Screaming Frog audit (`issues_overview_report1.csv`)
+
+Fixes applied this round (each verified on the production build):
+
+- **H1/H2 non-sequential + duplicate H2:** footer column headings (rendered as `<h2>` in the
+  streamed shell before `<main>`) reverted to styled `<p>` labels; hero product-name
+  `motion.h3` → `motion.p`; cart guest/empty states now emit `<h1>`; request-quote tier
+  cards promoted `h3`→`h2`. Heading sequence now starts at H1 with no level skips on all
+  sampled page types.
+- **Images missing size attributes (26 URLs):** added width/height to every remaining public
+  `<img>` (hero stage = LCP, enquiry modal, command palette, compare, wishlist, cart,
+  checkout, PC builder, chatbot/header avatars). Home page: 125/138 → **0/138** missing.
+  Descriptive `title` attributes added to product imagery (missing-title count on home
+  133 → 5 decorative logos).
+- **Images over 100 kB:** recompressed public assets with sharp — site logo 182 kB → 30 kB
+  WebP (all references updated, incl. Organization schema), Ryzen hero photo 601 kB → 92 kB,
+  Seasonic PSU photo 374 kB → 66 kB (references updated in catalogue data). Remaining large
+  images are API-hosted uploads / external CDN URLs (backend already WebP-converts uploads).
+- **Internal blocked by robots.txt (6):** robots.txt now disallows only `/admin/`, `/api/`,
+  `/reseller/` (auth-gated portals). Cart/checkout/login/register/account/orders are
+  crawlable so crawlers can *see* their noindex (blocking them prevented that). Footer no
+  longer links to `/admin` or the reseller dashboard. Added `app/orders/layout.tsx` noindex.
+- **Duplicate meta/OG/Twitter descriptions (6 each):** utility pages shared one inherited
+  description. `buildNoindexMetadata` now emits page-specific OG/Twitter, and every utility
+  segment (account, account/orders|wishlist|wallet, cart, checkout, login, register,
+  reseller, orders, 404) carries its own title + description.
+- **Page titles >60 chars (74 → 26 locally):** product suffix shortened to
+  `Price in UAE | NexTech`; spec differentiators now only applied to genuine same-name
+  variants (catalogue-aware in `generateMetadata`); ranked spec matching fixes
+  differentiators like “32GB · 32GB”. Duplicate title groups: 13 → **1** (identical
+  HP EliteBook 630 G9 records differing only by SKU — data duplicate).
+- **Meta descriptions >155 chars / >985px:** description cap tightened 160 → 155.
+- **H1 duplicate (18):** paginated catalogue H1s now suffix `— Page N`; footer/template
+  heading collisions removed.
+- **URL uppercase / spaces:** BrandMarquee now links by brand id instead of free-text
+  search (`?search=Dell%20Technologies`); Navbar search links lowercased; 404 popular
+  chips use category links; all generated product links lowercase the slug; proxy 308s
+  space-containing product segments to the hyphenated form.
+- **URL underscores:** canonical + sitemap category/brand URLs switched from ids
+  (`cat_processors`, `brand_dell`) to slugs (`processors`, `dell`) — verified resolvable
+  by both frontend and backend filters (slug lookups). Navbar/TaxonomyExplorer/footer
+  links use slugs and correct categories (mega-menu Processor/GPU/PSU/RAM destinations
+  fixed from generic `cat_components`). Card-level PDP links still use ids where only the
+  id is known (functional; canonical form consolidates).
+- **Low content (1) / readability (3):** `/compare` gained genuine always-visible guidance
+  sections (~31 → ~198 words, SSR); PC Builder intro expanded; plain-language summary
+  lines added to Privacy/Terms (legal text itself unchanged).
+
+Deliberately unchanged (documented in the first report): facet/search `noindex` strategy
+(226 noindex / 233 canonicalised / 279 parameterized URLs are the intentional
+consolidation surface, not indexing mistakes), remaining `>60`-char titles for long
+model-bearing product names, and template section labels repeated across product pages
+(e.g. “Technical Specifications”).

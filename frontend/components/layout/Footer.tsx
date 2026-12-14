@@ -56,7 +56,7 @@ export function Footer() {
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-sm flex items-center justify-center p-0.5 shrink-0">
               <img
-                src="/images/nextech-logo.png"
+                src="/images/nextech-logo.webp"
                 alt="NexTech Systems"
                 width={32}
                 height={32}
@@ -76,30 +76,30 @@ export function Footer() {
         </div>
 
         <div className="md:col-span-2">
-          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Hardware Catalog</h2>
+          <p className="font-bold text-slate-900 dark:text-white text-sm mb-3">Hardware Catalog</p>
           <ul className="space-y-2">
-            <li><Link href="/products?category=cat_processors" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Processors (CPUs)</Link></li>
-            <li><Link href="/products?category=cat_gpus" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Graphics Cards (GPUs)</Link></li>
-            <li><Link href="/products?category=cat_motherboards" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Motherboards</Link></li>
-            <li><Link href="/products?category=cat_ram" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Memory (RAM)</Link></li>
-            <li><Link href="/products?category=cat_storage" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">NVMe Gen5 SSDs</Link></li>
-            <li><Link href="/products?category=cat_servers" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Rackmount Servers</Link></li>
+            <li><Link href="/products?category=processors" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Processors (CPUs)</Link></li>
+            <li><Link href="/products?category=gpus" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Graphics Cards (GPUs)</Link></li>
+            <li><Link href="/products?category=motherboards" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Motherboards</Link></li>
+            <li><Link href="/products?category=ram" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Memory (RAM)</Link></li>
+            <li><Link href="/products?category=storage-drives" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">NVMe Gen5 SSDs</Link></li>
+            <li><Link href="/products?category=servers" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Rackmount Servers</Link></li>
           </ul>
         </div>
 
         <div className="md:col-span-2">
-          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Enterprise Tools</h2>
+          <p className="font-bold text-slate-900 dark:text-white text-sm mb-3">Enterprise Tools</p>
           <ul className="space-y-2">
             <li><Link href="/pc-builder" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors font-bold text-tech-blue dark:text-tech-cyan">Custom PC Builder</Link></li>
             <li><Link href="/compare" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Hardware Comparison</Link></li>
             <li><Link href="/account/wishlist" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Saved Wishlist</Link></li>
-            <li><Link href="/reseller/comnet101/dashboard" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Reseller Vendor Portal</Link></li>
-            <li><Link href="/admin" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Admin Command Center</Link></li>
+            <li><Link href="/request-quote" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Partner &amp; Reseller Enquiries</Link></li>
+            <li><Link href="/products?featured=true" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Featured Products</Link></li>
           </ul>
         </div>
 
         <div className="md:col-span-2">
-          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Assistance & Billing</h2>
+          <p className="font-bold text-slate-900 dark:text-white text-sm mb-3">Assistance &amp; Billing</p>
           <ul className="space-y-2">
             <li><Link href="/account/orders" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Track Orders & E-Bills</Link></li>
             <li><Link href="/shipping" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Shipping & Delivery</Link></li>

@@ -179,8 +179,10 @@ export function AIChatbotModal() {
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/60 p-1 flex items-center justify-center relative shrink-0 shadow-xs">
                   <img
-                    src="/images/nextech-logo.png"
+                    src="/images/nextech-logo.webp"
                     alt="NexTech Support"
+                    width={72}
+                    height={72}
                     className="w-full h-full object-contain"
                   />
                   <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
@@ -244,8 +246,10 @@ export function AIChatbotModal() {
                   {msg.sender === 'bot' && (
                     <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-0.5 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
                       <img
-                        src="/images/nextech-logo.png"
+                        src="/images/nextech-logo.webp"
                         alt="NexTech"
+                        width={56}
+                        height={56}
                         className="w-full h-full object-contain"
                       />
                     </div>
@@ -338,8 +342,10 @@ export function AIChatbotModal() {
                 <div className="flex gap-2.5 items-center text-slate-500">
                   <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-0.5 flex items-center justify-center shrink-0">
                     <img
-                      src="/images/nextech-logo.png"
+                      src="/images/nextech-logo.webp"
                       alt="NexTech"
+                      width={56}
+                      height={56}
                       className="w-full h-full object-contain"
                     />
                   </div>

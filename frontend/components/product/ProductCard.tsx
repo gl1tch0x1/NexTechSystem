@@ -178,10 +178,11 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
 
         {/* Product Image */}
-        <Link href={`/products/${product.slug}`} prefetch={true} className="w-full h-full flex items-center justify-center relative z-0">
+        <Link href={`/products/${(product.slug || '').toLowerCase()}`} prefetch={true} className="w-full h-full flex items-center justify-center relative z-0">
           <img
             src={displayImage}
             alt={product.name}
+            title={product.name}
             width={800}
             height={600}
             loading="lazy"
@@ -226,7 +227,7 @@ export function ProductCard({ product }: { product: Product }) {
           {/* Product Name (Crisp font-heading with 2-line clamped height for perfect grid alignment) */}
           <h3 className="font-normal">
             <Link
-              href={`/products/${product.slug}`}
+              href={`/products/${(product.slug || '').toLowerCase()}`}
               prefetch={true}
               className="font-heading text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[36px] group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug block"
               title={product.name}

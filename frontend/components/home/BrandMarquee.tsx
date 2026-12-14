@@ -13,6 +13,8 @@ export interface OEMPartner {
   name: string;
   code: string;
   search: string;
+  /** Canonical catalogue URL (brand filter by id/slug, else lowercase search). */
+  href?: string;
   role: string;
   logo: string;
 }
@@ -189,6 +191,9 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
           name: b.name,
           code: b.slug ? b.slug.toUpperCase().replace(/^BRAND_/, '') : b.name.slice(0, 4).toUpperCase(),
           search: b.name,
+          // Brand-filter URL (backend resolves brandId) — avoids space- and
+          // case-laden search URLs like ?search=Dell%20Technologies.
+          href: `/products?brand=${encodeURIComponent(b.id || b.slug || b.name.toLowerCase())}`,
           role: b.description || matchingPreset?.role || 'Authorized GCC Supply Partner',
           logo: resolvedLogo,
         };
@@ -239,7 +244,7 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
             {[...displayPartners, ...displayPartners].map((partner, idx) => (
               <Link
                 key={`${partner.code}-${idx}`}
-                href={`/products?search=${encodeURIComponent(partner.search)}`}
+                href={partner.href || `/products?search=${encodeURIComponent(partner.search.toLowerCase())}`}
                 className="group flex items-center gap-3.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/80 dark:hover:border-cyan-500/80 hover:shadow-lg transition-all shrink-0 select-none min-w-[260px] sm:min-w-[300px]"
               >
                 {/* Brand Logo Box with Crisp, Prominent Proportions */}
@@ -247,6 +252,9 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
                   <img
                     src={partner.logo}
                     alt={partner.name}
+                    title={partner.name}
+                    width={112}
+                    height={44}
                     className="max-h-10 sm:max-h-11 max-w-full object-contain filter dark:brightness-110 contrast-125"
                     loading="lazy"
                     onError={(e) => {

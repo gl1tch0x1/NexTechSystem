@@ -256,6 +256,9 @@ export function ProductEnquiryModal({
                   <img
                     src={productImage}
                     alt={product.name}
+                    title={product.name}
+                    width={128}
+                    height={128}
                     className="w-full h-full object-contain filter drop-shadow-sm"
                   />
                   <div className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-amber-500" />

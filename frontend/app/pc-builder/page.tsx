@@ -140,6 +140,12 @@ export default function PCBuilderPage() {
           <p className="text-xs text-slate-500 mt-1">
             Build with real-time socket matching, DDR generation, and wattage validation.
           </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 max-w-2xl leading-relaxed">
+            Pick a processor, motherboard, graphics card, memory, storage and power supply from live catalogue stock.
+            The configurator checks socket and chipset compatibility and estimates total power draw as you build, so
+            incompatible parts are flagged before you buy. Finished builds can be added to your cart or sent to our
+            team as a quotation request.
+          </p>
         </div>
 
         {selectedCount > 0 && (
@@ -368,6 +374,11 @@ export default function PCBuilderPage() {
                     <img
                       src={product.thumbnail || product.images?.[0] || DEFAULT_PRODUCT_PLACEHOLDER}
                       alt={product.name}
+                      title={product.name}
+                      width={112}
+                      height={112}
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-14 object-contain bg-white dark:bg-tech-dark p-1 rounded-xl"
                     />
                     <div className="min-w-0">

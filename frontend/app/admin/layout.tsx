@@ -366,7 +366,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href={isProductEditor ? "/admin/products" : "/admin"} className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform">
               <img
-                src="/images/nextech-logo.png"
+                src="/images/nextech-logo.webp"
                 alt="NexTech Systems Logo"
                 className="w-full h-full object-contain"
               />
@@ -523,7 +523,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <Link href={isProductEditor ? "/admin/products" : "/admin"} onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-2 group">
                     <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center p-1 shadow-sm group-hover:scale-105 transition-transform">
                       <img
-                        src="/images/nextech-logo.png"
+                        src="/images/nextech-logo.webp"
                         alt="NexTech Systems Logo"
                         className="w-full h-full object-contain"
                       />

@@ -25,7 +25,7 @@ export function buildOrganizationJsonLd() {
     url: absoluteUrl('/'),
     logo: {
       '@type': 'ImageObject',
-      url: absoluteUrl('/images/nextech-logo.png'),
+      url: absoluteUrl('/images/nextech-logo.webp'),
       width: 648,
       height: 385,
     },
@@ -86,7 +86,7 @@ export function buildItemListJsonLd(input: {
       '@type': 'ListItem',
       position: index + 1,
       name: cleanSeoText(product.name),
-      url: absoluteUrl(`/products/${product.slug}`),
+      url: absoluteUrl(`/products/${(product.slug || '').toLowerCase()}`),
     })),
   };
 }
@@ -112,7 +112,7 @@ function isPlausibleGtin(barcode: unknown): boolean {
  * non-empty, and the aggregate is computed from those reviews.
  */
 export function buildProductJsonLd(product: Product, reviews: Review[] = []) {
-  const canonicalPath = `/products/${product.slug}`;
+  const canonicalPath = `/products/${(product.slug || '').toLowerCase()}`;
   const name = cleanSeoText(product.name || product.title);
   const description = truncateAtWord(
     cleanSeoText(product.shortDescription) || cleanSeoText(product.description) || name,

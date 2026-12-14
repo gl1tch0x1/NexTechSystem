@@ -25,6 +25,10 @@ export default function TermsPage() {
         <p className="text-xs text-slate-500 font-mono">
           Effective Date: March 2026 • Jurisdiction: Dubai International Financial Centre (DIFC) / UAE Commercial Courts
         </p>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+          In short: prices are shown in UAE dirhams and include VAT where stated. Quotations stay valid for seven
+          business days. Your stock is reserved once payment is confirmed.
+        </p>
       </div>
 
       {/* Content Sections */}
