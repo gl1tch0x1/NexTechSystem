@@ -5,6 +5,12 @@ const nextConfig = {
   // no custom webpack alias needed. Setting turbopack: {} silences
   // the "webpack config with no turbopack config" build error.
   turbopack: {},
+  // Disable streaming metadata for every client: dynamic product pages
+  // otherwise stream <title>/canonical/OG tags injected outside <head>
+  // (the audit's "tags outside the head" defect) and delay them behind
+  // the async product fetch. Blocking metadata keeps every tag in the
+  // initial <head> for crawlers and link unfurlers alike.
+  htmlLimitedBots: /.*/,
   productionBrowserSourceMaps: false,
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error'] } : false,
@@ -26,14 +32,14 @@ const nextConfig = {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
       },
-      {
-        protocol: "http",
-        hostname: "localhost",
-      },
-      {
-        protocol: "http",
-        hostname: "127.0.0.1",
-      }
+      // Localhost image hosts are dev-only: never optimize/emulate them in
+      // production, where they would surface as dead localhost URLs.
+      ...(process.env.NODE_ENV === 'production'
+        ? []
+        : [
+            { protocol: "http", hostname: "localhost" },
+            { protocol: "http", hostname: "127.0.0.1" },
+          ]),
     ],
   },
   experimental: {
@@ -46,6 +52,14 @@ const nextConfig = {
       {
         source: '/auth',
         destination: '/login',
+        permanent: true,
+      },
+      // Canonical host consolidation: apex -> www (matches every canonical
+      // URL the app emits). Host-scoped, so preview deployments are unaffected.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'nextechsystem.com' }],
+        destination: 'https://www.nextechsystem.com/:path*',
         permanent: true,
       },
     ];

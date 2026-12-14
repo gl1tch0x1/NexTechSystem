@@ -12,6 +12,7 @@ import { TaxonomyExplorer } from '@/components/home/TaxonomyExplorer';
 import { ClientTestimonials } from '@/components/home/ClientTestimonials';
 import { getApiUrl } from '@/lib/api-client';
 import { FALLBACK_HOMEPAGE_CONTENT } from '@/lib/fallback-data';
+import { buildPageMetadata, HOME_SEO } from '@/lib/seo/metadata';
 import { DEFAULT_CATEGORIES, DEFAULT_BRANDS } from '@/lib/default-taxonomy';
 import {
   getAllCatalogProducts,
@@ -22,6 +23,13 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+export const metadata = buildPageMetadata({
+  title: HOME_SEO.title,
+  description: HOME_SEO.description,
+  canonicalPath: HOME_SEO.canonicalPath,
+  keywords: ['computer hardware store Dubai', 'buy laptops online UAE', 'enterprise servers Dubai', 'graphics cards UAE'],
+});
 
 async function getHomeData(): Promise<{
   products: Product[];

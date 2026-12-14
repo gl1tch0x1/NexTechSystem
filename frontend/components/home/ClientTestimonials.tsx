@@ -99,7 +99,7 @@ export function ClientTestimonials({ testimonials = [] }: ClientTestimonialsProp
                 {rev.initials}
               </div>
               <div className="min-w-0">
-                <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{rev.name}</h4>
+                <h3 className="text-xs font-black text-slate-900 dark:text-white truncate">{rev.name}</h3>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{rev.role} • {rev.company}</div>
               </div>
             </div>

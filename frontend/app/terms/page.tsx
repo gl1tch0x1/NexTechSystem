@@ -1,11 +1,14 @@
 
 import Link from 'next/link';
 import { Scale } from 'lucide-react';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = {
-  title: 'Terms of Enterprise SLA & Service Agreement | NexTech Systems',
-  description: 'Enterprise procurement terms, commercial sales agreements, hardware quotation rules, and SLA commitments.',
-};
+export const metadata = buildStaticPageMetadata({
+  title: 'Terms of Enterprise Service',
+  description:
+    'NexTech Systems enterprise procurement terms: quotations, VAT, inventory reservation, reseller obligations and limitation of liability under UAE law.',
+  canonicalPath: '/terms',
+});
 
 export default function TermsPage() {
   return (

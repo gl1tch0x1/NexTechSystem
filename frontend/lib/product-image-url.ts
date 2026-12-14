@@ -59,8 +59,12 @@ export function productImageUrl(value: unknown): string | null {
     input = `https:${input}`;
   }
 
-  // Allow localhost/127.0.0.1 http URLs for local dev and Firebase emulators.
-  const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(input);
+  // Allow localhost/127.0.0.1 http URLs for local dev and Firebase emulators
+  // only. In production they must never reach rendered HTML: crawlers would
+  // follow dead localhost image URLs, so the placeholder fallback is used.
+  const isLocalHttp =
+    process.env.NODE_ENV !== 'production' &&
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(input);
   if (/^http:\/\//i.test(input) && !isLocalHttp) {
     input = input.replace(/^http:\/\//i, 'https://');
   }

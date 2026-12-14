@@ -1,11 +1,14 @@
 
 import Link from 'next/link';
 import { Truck, ShieldCheck, Clock, Globe, ArrowRight, Package } from 'lucide-react';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = {
-  title: 'Enterprise Shipping & Logistics Policy | NexTech Systems',
-  description: 'Fast, secure hardware dispatch across the UAE, GCC, and global tech corridors. Track shipments, insured transit, and enterprise delivery SLAs.',
-};
+export const metadata = buildStaticPageMetadata({
+  title: 'Shipping & Delivery Policy',
+  description:
+    'Shipping rates and delivery times for computer hardware across the UAE and GCC, including same-day Dubai dispatch, insured transit and free-shipping thresholds.',
+  canonicalPath: '/shipping',
+});
 
 export default function ShippingPage() {
   return (

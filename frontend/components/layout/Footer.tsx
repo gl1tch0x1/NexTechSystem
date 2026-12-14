@@ -76,18 +76,19 @@ export function Footer() {
         </div>
 
         <div className="md:col-span-2">
-          <h4 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Hardware Catalog</h4>
+          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Hardware Catalog</h2>
           <ul className="space-y-2">
-            <li><Link href="/products?category=cat_components" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Processors (CPUs)</Link></li>
-            <li><Link href="/products?category=cat_components" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Graphics Cards (GPUs)</Link></li>
-            <li><Link href="/products?category=cat_components" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Motherboards & RAM</Link></li>
+            <li><Link href="/products?category=cat_processors" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Processors (CPUs)</Link></li>
+            <li><Link href="/products?category=cat_gpus" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Graphics Cards (GPUs)</Link></li>
+            <li><Link href="/products?category=cat_motherboards" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Motherboards</Link></li>
+            <li><Link href="/products?category=cat_ram" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Memory (RAM)</Link></li>
             <li><Link href="/products?category=cat_storage" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">NVMe Gen5 SSDs</Link></li>
             <li><Link href="/products?category=cat_servers" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Rackmount Servers</Link></li>
           </ul>
         </div>
 
         <div className="md:col-span-2">
-          <h4 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Enterprise Tools</h4>
+          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Enterprise Tools</h2>
           <ul className="space-y-2">
             <li><Link href="/pc-builder" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors font-bold text-tech-blue dark:text-tech-cyan">Custom PC Builder</Link></li>
             <li><Link href="/compare" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Hardware Comparison</Link></li>
@@ -98,7 +99,7 @@ export function Footer() {
         </div>
 
         <div className="md:col-span-2">
-          <h4 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Assistance & Billing</h4>
+          <h2 className="font-bold text-slate-900 dark:text-white text-sm mb-3">Assistance & Billing</h2>
           <ul className="space-y-2">
             <li><Link href="/account/orders" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Track Orders & E-Bills</Link></li>
             <li><Link href="/shipping" className="hover:text-tech-blue dark:hover:text-tech-cyan transition-colors">Shipping & Delivery</Link></li>
@@ -118,6 +119,7 @@ export function Footer() {
             aria-label="UAE Consumer Rights - Be Right Know Your Consumer Rights"
             className="inline-block group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-full"
           >
+            <span className="sr-only">UAE Consumer Rights - Be Right Know Your Consumer Rights</span>
             <picture>
               <source srcSet="/images/consumer-rights.avif" type="image/avif" />
               <img

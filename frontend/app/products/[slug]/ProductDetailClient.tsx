@@ -28,6 +28,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import BnplPromoBadge from '@/components/checkout/BnplPromoBadge';
 import { useProductEnquiry } from '@/lib/product-enquiry-context';
 import { getProductAvailability, extractStorageConfigurations } from '@/lib/product-availability';
@@ -311,6 +312,10 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <img
             src={selectedImage || initialDisplayImage}
             alt={product.name}
+            width={800}
+            height={600}
+            fetchPriority="high"
+            decoding="async"
             onError={(e) => {
               if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
                 e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
@@ -331,6 +336,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
               return (
                 <button
                   key={idx}
+                  aria-label={`View ${product.name} image ${idx + 1}`}
                   onClick={() => setSelectedImage(displayImg)}
                   className={`w-16 h-16 rounded-xl bg-slate-50 dark:bg-slate-950 p-2 border-2 transition-all shrink-0 cursor-pointer ${
                     selectedImage === displayImg
@@ -338,7 +344,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
                   }`}
                 >
-                  <img src={displayImg} alt={`${product.name} thumbnail ${idx}`} className="w-full h-full object-contain" />
+                  <img src={displayImg} alt={`${product.name} thumbnail ${idx}`} width={64} height={64} loading="lazy" decoding="async" className="w-full h-full object-contain" />
                 </button>
               );
             })}
@@ -353,16 +359,22 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               {product.categoryName && (
-                <span className="font-extrabold text-tech-blue dark:text-cyan-400 uppercase tracking-wider text-[11px]">
+                <Link
+                  href={`/products?category=${encodeURIComponent(product.categoryId || product.categoryName)}`}
+                  className="font-extrabold text-tech-blue dark:text-cyan-400 uppercase tracking-wider text-[11px] hover:underline"
+                >
                   {product.categoryName}
-                </span>
+                </Link>
               )}
               {product.brandName && product.brandName.toLowerCase() !== 'comnet tech' && (
                 <>
                   {product.categoryName && <span className="text-slate-300 dark:text-slate-600">•</span>}
-                  <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px]">
+                  <Link
+                    href={`/products?brand=${encodeURIComponent(product.brandId || product.brandName)}`}
+                    className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] hover:underline"
+                  >
                     {product.brandName}
-                  </span>
+                  </Link>
                 </>
               )}
               {(product.categoryName || (product.brandName && product.brandName.toLowerCase() !== 'comnet tech')) && (
@@ -535,7 +547,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                       type="button"
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
                       className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                      title="Decrease quantity"
+                      title="Decrease quantity" aria-label="Decrease quantity"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -546,7 +558,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                       type="button"
                       onClick={() => setQuantity(quantity + 1)}
                       className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                      title="Increase quantity"
+                      title="Increase quantity" aria-label="Increase quantity"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -619,7 +631,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                    title="Decrease quantity"
+                    title="Decrease quantity" aria-label="Decrease quantity"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -627,7 +639,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   <button
                     onClick={() => setQuantity(Math.min(currentStock || 1, quantity + 1))}
                     className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                    title="Increase quantity"
+                    title="Increase quantity" aria-label="Increase quantity"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

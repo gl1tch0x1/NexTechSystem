@@ -600,6 +600,7 @@ export function Navbar() {
             }}
             className="md:hidden p-2 sm:p-2.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/90 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 transition-all duration-200 shadow-sm shrink-0"
             title="Search Products (⌘K)"
+            aria-label="Search products"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -614,7 +615,9 @@ export function Navbar() {
             href="/account/wishlist"
             className="hidden sm:flex relative p-2.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/90 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 transition-all duration-200 shadow-sm group shrink-0"
             title="Wishlist"
+            aria-label="Wishlist"
           >
+            <span className="sr-only">Wishlist</span>
             <Heart className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-red-500 transition-colors" />
             {wishlistCount > 0 && (
               <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-md animate-pulse">
@@ -636,6 +639,7 @@ export function Navbar() {
                 </span>
               )}
             </div>
+            <span className="sr-only">Cart</span>
             <span className="hidden sm:inline font-mono text-xs">
               {user && cart.total > 0 ? formatPrice(cart.total) : 'Cart'}
             </span>
@@ -645,6 +649,8 @@ export function Navbar() {
           <div className="relative hidden sm:block shrink-0">
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+              aria-label={user ? `Account menu for ${user.name}` : 'Account menu'}
+              aria-expanded={userDropdownOpen}
               className="flex items-center gap-2 p-1.5 pl-2.5 pr-2 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/90 dark:hover:bg-slate-700/80 border border-slate-200/90 dark:border-slate-700/80 transition-all duration-200 shadow-sm"
             >
               <div className="w-7 h-7 rounded-xl bg-tech-blue text-white flex items-center justify-center font-black text-xs shadow-xs">
@@ -1017,9 +1023,9 @@ export function Navbar() {
                             <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-100 text-tech-blue dark:bg-blue-950/60 dark:text-cyan-400 border border-blue-200 dark:border-blue-900/50 mb-2.5">
                               {activeCategoryData.featuredCard.tag}
                             </span>
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                               {activeCategoryData.featuredCard.title}
-                            </h4>
+                            </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                               {activeCategoryData.featuredCard.description}
                             </p>
@@ -1104,7 +1110,9 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="relative p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0"
               title="Wishlist"
+              aria-label="Wishlist"
             >
+              <span className="sr-only">Wishlist</span>
               <Heart className="w-4 h-4 text-slate-600 dark:text-slate-300" />
               {wishlistCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">

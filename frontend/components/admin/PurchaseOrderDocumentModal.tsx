@@ -115,6 +115,7 @@ export function PurchaseOrderDocumentModal({ po, isOpen, onClose }: PurchaseOrde
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close dialog"
               className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />

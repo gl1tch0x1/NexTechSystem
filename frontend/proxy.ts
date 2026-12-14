@@ -1,6 +1,28 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { authorizeActiveRequestRoles, getRequestToken, resolveAuthoritativeSessionRole, verifyJwtToken } from '@/lib/proxy-helper';
+import bundledProducts from './data/products.json';
+
+/**
+ * Canonical product slug lookup for legacy URL variants (product id,
+ * SKU, or uppercase slug in the path). Built once from the bundled
+ * catalogue; products published after deployment simply fall through to
+ * the product page's own resolution, so this can never shadow live data.
+ */
+const PRODUCT_SLUG_BY_LEGACY_KEY: Map<string, string> = (() => {
+  const map = new Map<string, string>();
+  const rows = Array.isArray(bundledProducts) ? (bundledProducts as Array<Record<string, unknown>>) : [];
+  for (const row of rows) {
+    const slug = typeof row.slug === 'string' ? row.slug.toLowerCase() : '';
+    if (!slug) continue;
+    for (const key of [row.slug, row.id, row.sku]) {
+      if (typeof key === 'string' && key.trim()) {
+        map.set(key.toLowerCase(), slug);
+      }
+    }
+  }
+  return map;
+})();
 
 function isEditorPath(pathname: string): boolean {
   return /^\/admin\/(?:products|categories|brands)(?:\/|$)/.test(pathname);
@@ -72,6 +94,33 @@ export async function proxy(request: NextRequest) {
         user?.role === 'PRODUCT_EDITOR' ? ['ADMIN', 'PRODUCT_EDITOR'] : ['ADMIN']
       );
       if (activeAuthError) return activeAuthError;
+    }
+  }
+
+  // Canonical product URLs are the lowercase slug. Legacy variants —
+  // uppercase slugs, product ids and SKUs used as the path segment —
+  // get a permanent redirect here (before any rendering) instead of
+  // serving duplicate 200 content at several URLs. Unknown segments
+  // fall through untouched (case-folded only when they differ by case).
+  const productSegment = pathname.match(/^\/products\/([^/]+)$/)?.[1];
+  if (productSegment) {
+    let decodedSegment = productSegment;
+    try {
+      decodedSegment = decodeURIComponent(productSegment);
+    } catch {
+      decodedSegment = productSegment;
+    }
+    const canonicalSlug = PRODUCT_SLUG_BY_LEGACY_KEY.get(decodedSegment.toLowerCase());
+    if (canonicalSlug && decodedSegment !== canonicalSlug) {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = `/products/${canonicalSlug}`;
+      return NextResponse.redirect(redirectUrl, 308);
+    }
+    const lowered = decodedSegment.toLowerCase();
+    if (!canonicalSlug && lowered !== decodedSegment) {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = `/products/${lowered}`;
+      return NextResponse.redirect(redirectUrl, 308);
     }
   }
 

@@ -346,3 +346,101 @@ p {
   }
 }
 
+/* ============================================================
+   Creative 404 page animations (transform/opacity only)
+   ============================================================ */
+@keyframes nf-float {
+  0%, 100% { transform: translateY(0) rotate(var(--nf-rot, 0deg)); }
+  50% { transform: translateY(-14px) rotate(var(--nf-rot, 0deg)); }
+}
+@keyframes nf-radar {
+  0% { transform: scale(0.55); opacity: 0.75; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@keyframes nf-spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes nf-rise {
+  from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes nf-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes nf-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes nf-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(28px, -18px) scale(1.08); }
+  66% { transform: translate(-18px, 12px) scale(0.95); }
+}
+@keyframes nf-glitch-a {
+  0%, 86% { transform: translate(0, 0); clip-path: inset(0 0 0 0); opacity: 0; }
+  87% { transform: translate(-4px, 2px); clip-path: inset(12% 0 58% 0); opacity: 0.85; }
+  90% { transform: translate(3px, -1px); clip-path: inset(62% 0 8% 0); opacity: 0.85; }
+  93%, 100% { transform: translate(0, 0); clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@keyframes nf-glitch-b {
+  0%, 88% { transform: translate(0, 0); clip-path: inset(0 0 0 0); opacity: 0; }
+  89% { transform: translate(4px, -2px); clip-path: inset(48% 0 22% 0); opacity: 0.85; }
+  92% { transform: translate(-3px, 1px); clip-path: inset(8% 0 72% 0); opacity: 0.85; }
+  95%, 100% { transform: translate(0, 0); clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@keyframes nf-scan {
+  0% { transform: translateY(-120%); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(1200%); opacity: 0; }
+}
+
+.nf-float { animation: nf-float 6s ease-in-out infinite; }
+.nf-radar { animation: nf-radar 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.nf-spin-slow { animation: nf-spin-slow 46s linear infinite; }
+.nf-rise { animation: nf-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.nf-blink { animation: nf-blink 1.1s step-end infinite; }
+.nf-drift { animation: nf-drift 14s ease-in-out infinite; }
+.nf-scanline { animation: nf-scan 7s linear infinite; }
+.nf-shimmer {
+  background-size: 200% auto;
+  animation: nf-shimmer 7s ease-in-out infinite;
+}
+
+.nf-glitch { position: relative; display: inline-block; }
+.nf-glitch::before,
+.nf-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.nf-glitch::before { color: #06b6d4; animation: nf-glitch-a 4.2s steps(1) infinite; }
+.nf-glitch::after { color: #3b82f6; animation: nf-glitch-b 4.2s steps(1) infinite; }
+
+/* Blueprint grid backdrop for the 404 stage */
+.nf-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 30%, transparent 75%);
+}
+.dark .nf-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.12) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-float, .nf-radar, .nf-spin-slow, .nf-rise, .nf-blink,
+  .nf-drift, .nf-scanline, .nf-shimmer,
+  .nf-glitch::before, .nf-glitch::after {
+    animation: none !important;
+  }
+  .nf-glitch::before, .nf-glitch::after { opacity: 0 !important; }
+}
+

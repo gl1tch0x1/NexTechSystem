@@ -171,6 +171,7 @@ export function ProductCard({ product }: { product: Product }) {
               ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-500 border border-rose-200 dark:border-rose-800 shadow-xs scale-105'
               : 'bg-slate-900/75 hover:bg-slate-900 text-slate-300 hover:text-rose-400 border border-white/10 backdrop-blur-xs shadow-2xs'
           }`}
+          aria-label={inWishlist ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
           title={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <Heart className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current text-rose-500' : ''}`} />
@@ -181,6 +182,10 @@ export function ProductCard({ product }: { product: Product }) {
           <img
             src={displayImage}
             alt={product.name}
+            width={800}
+            height={600}
+            loading="lazy"
+            decoding="async"
             onError={(e) => {
               if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
                 e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
@@ -196,25 +201,39 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="space-y-2">
           {/* Brand & Category Row */}
           <div className="flex items-center justify-between gap-2 text-[11px] h-5 leading-none">
-            <span className="font-mono font-bold text-[10px] tracking-wider text-blue-600 dark:text-cyan-400 uppercase bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200/60 dark:border-blue-800/50 shrink-0">
-              {cleanBrandName}
-            </span>
+            {cleanBrandName ? (
+              <Link
+                href={`/products?brand=${encodeURIComponent(product.brandId || product.brandName)}`}
+                className="font-mono font-bold text-[10px] tracking-wider text-blue-600 dark:text-cyan-400 uppercase bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200/60 dark:border-blue-800/50 shrink-0 hover:underline"
+                aria-label={`View all ${cleanBrandName} products`}
+              >
+                {cleanBrandName}
+              </Link>
+            ) : (
+              <span />
+            )}
             {product.categoryName && (
-              <span className="text-slate-400 dark:text-slate-400 font-medium text-[11px] truncate text-right">
+              <Link
+                href={`/products?category=${encodeURIComponent(product.categoryId || product.categoryName)}`}
+                className="text-slate-400 dark:text-slate-400 font-medium text-[11px] truncate text-right hover:text-blue-600 dark:hover:text-cyan-400 hover:underline transition-colors"
+                aria-label={`View all ${product.categoryName} products`}
+              >
                 {product.categoryName}
-              </span>
+              </Link>
             )}
           </div>
 
           {/* Product Name (Crisp font-heading with 2-line clamped height for perfect grid alignment) */}
-          <Link
-            href={`/products/${product.slug}`}
-            prefetch={true}
-            className="font-heading text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[36px] group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug block"
-            title={product.name}
-          >
-            {product.name}
-          </Link>
+          <h3 className="font-normal">
+            <Link
+              href={`/products/${product.slug}`}
+              prefetch={true}
+              className="font-heading text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[36px] group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug block"
+              title={product.name}
+            >
+              {product.name}
+            </Link>
+          </h3>
 
           {/* Technical Specs Tags (Uniform height for row alignment across cards) */}
           <div className="h-6 overflow-hidden flex items-center gap-1.5">
@@ -231,17 +250,23 @@ export function ProductCard({ product }: { product: Product }) {
 
           {/* Ratings & Stock Row */}
           <div className="flex items-center justify-between text-xs pt-0.5 h-5">
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-center text-amber-400">
-                <Star className="w-3.5 h-3.5 fill-current" />
+            {product.rating && product.rating > 0 && product.reviewCount && product.reviewCount > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center text-amber-400">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                </div>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 font-mono">
+                  {product.rating.toFixed(1)}
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono">
+                  ({product.reviewCount})
+                </span>
               </div>
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 font-mono">
-                {(product.rating || 4.9).toFixed(1)}
+            ) : (
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono truncate">
+                {product.sku ? `SKU ${product.sku}` : ''}
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">
-                ({product.reviewCount || 18})
-              </span>
-            </div>
+            )}
 
             {isOutOfStock ? (
               <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1">

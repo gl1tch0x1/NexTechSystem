@@ -582,9 +582,9 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                   High-Res OEM
                 </span>
                 <div className="min-w-0">
-                  <h4 className="font-heading text-sm sm:text-base font-bold truncate text-white">
+                  <p className="font-heading text-sm sm:text-base font-bold truncate text-white">
                     {displayName}
-                  </h4>
+                  </p>
                   <p className="text-[11px] text-slate-300 dark:text-slate-400 truncate">
                     {currentHighlight.brand} • {currentHighlight.category}
                   </p>
@@ -615,6 +615,10 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
               <img
                 src={resolvedImage}
                 alt={displayName}
+                width={1200}
+                height={900}
+                loading="lazy"
+                decoding="async"
                 onError={handleProductImageError}
                 className="max-w-full max-h-full object-contain filter drop-shadow-[0_30px_60px_rgba(0,0,0,0.85)]"
               />

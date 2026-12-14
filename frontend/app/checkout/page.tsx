@@ -247,7 +247,17 @@ export default function CheckoutPage() {
   // Free inside Bur Dubai, otherwise 25 AED
   const codFee = paymentMethod === 'COD' ? (isInsideBurDubai ? 0 : 25) : 0;
 
-  const finalPayable = Math.max(0, Math.round((cart.total - inStoreDiscount - shippingDeduction + paymentSurcharge + codFee) * 100) / 100);
+  // Backend pricing (pricing.service) applies the in-store discount BEFORE
+  // VAT, so the VAT itself shrinks by 5% of the discount (scaled by the
+  // taxable share of the cart). Without this adjustment the OTP totals
+  // diverge and order creation is rejected for IN_STORE payments.
+  const taxRatePct = cart.taxRate || 5;
+  const inStoreTaxSaving = paymentMethod === 'IN_STORE' && inStoreDiscount > 0
+    ? Math.round((inStoreDiscount * Math.min(1, (cart.subtotal - cart.discount) > 0 ? cart.tax / (((cart.subtotal - cart.discount)) * (taxRatePct / 100)) : 0) * (taxRatePct / 100)) * 100) / 100
+    : 0;
+  const displayTax = Math.max(0, Math.round((cart.tax - inStoreTaxSaving) * 100) / 100);
+
+  const finalPayable = Math.max(0, Math.round((cart.total - inStoreDiscount - inStoreTaxSaving - shippingDeduction + paymentSurcharge + codFee) * 100) / 100);
 
   const handleSelectPaymentMethod = (method: PaymentMethod) => {
     setPaymentMethod(method);
@@ -1039,7 +1049,7 @@ export default function CheckoutPage() {
                   <span>UAE VAT (5%):</span>
                   <span className="text-[10px] text-slate-400 font-normal">FTA Standard</span>
                 </span>
-                <span className="font-bold font-mono text-slate-900 dark:text-white">{formatPrice(cart.tax)}</span>
+                <span className="font-bold font-mono text-slate-900 dark:text-white">{formatPrice(displayTax)}</span>
               </div>
 
               {paymentMethod === 'IN_STORE' && inStoreDiscount > 0 && (

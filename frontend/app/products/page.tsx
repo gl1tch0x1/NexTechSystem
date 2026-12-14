@@ -13,12 +13,22 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react';
+import type { Metadata } from 'next';
 import { getApiUrl } from '@/lib/api-client';
 import {
   filterCatalogProducts,
   getCatalogCategories,
   getCatalogBrands,
+  getAllCatalogProducts,
+  matchesCategoryFilter,
 } from '@/lib/catalog-service';
+import {
+  resolveCatalogSeo,
+  buildCatalogMetadata,
+  type CatalogParams,
+} from '@/lib/seo/metadata';
+import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -176,6 +186,49 @@ async function getProductsData(params: Record<string, any>) {
   };
 }
 
+/**
+ * Unique, database-backed metadata per landing-page type. Faceted and
+ * search URLs are noindex,follow with a canonical to their clean parent
+ * (see resolveCatalogSeo for the full indexation strategy); single
+ * category/brand landings and paginated catalogue pages are indexable
+ * with self-referencing canonicals.
+ */
+export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
+  const resolvedParams = (await searchParams) as CatalogParams;
+  const categories = getCatalogCategories();
+  const brands = getCatalogBrands();
+  const allProducts = getAllCatalogProducts();
+
+  const category = resolvedParams.category
+    ? categories.find(
+        (c) =>
+          c.id.toLowerCase() === resolvedParams.category!.toLowerCase() ||
+          c.slug.toLowerCase() === resolvedParams.category!.toLowerCase()
+      )
+    : undefined;
+  const brand = resolvedParams.brand
+    ? brands.find(
+        (b) =>
+          b.id.toLowerCase() === resolvedParams.brand!.toLowerCase() ||
+          b.slug.toLowerCase() === resolvedParams.brand!.toLowerCase()
+      )
+    : undefined;
+
+  const seo = resolveCatalogSeo(resolvedParams, categories, brands, {
+    categoryCount: category
+      ? allProducts.filter((p) => matchesCategoryFilter(p, category.id)).length
+      : undefined,
+    brandCount: brand
+      ? allProducts.filter(
+          (p) =>
+            p.brandId?.toLowerCase() === brand.id.toLowerCase() ||
+            p.brandName?.toLowerCase() === brand.name.toLowerCase()
+        ).length
+      : undefined,
+  });
+  return buildCatalogMetadata(seo);
+}
+
 export default async function ProductsCatalogPage({ searchParams }: ProductsPageProps) {
   const resolvedParams = await searchParams;
   const { products, total, page, limit, totalPages, categories, brands } = await getProductsData(resolvedParams);
@@ -193,6 +246,18 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
 
   const categoryObj = categories.find(c => c.id === currentCategory || c.slug === currentCategory);
   const brandObj = brands.find(b => b.id === currentBrand || b.slug === currentBrand);
+  const seo = resolveCatalogSeo(resolvedParams as CatalogParams, categories, brands, {
+    categoryCount: categoryObj
+      ? getAllCatalogProducts().filter(p => matchesCategoryFilter(p, categoryObj.id)).length
+      : undefined,
+    brandCount: brandObj
+      ? getAllCatalogProducts().filter(
+          p =>
+            p.brandId?.toLowerCase() === brandObj.id.toLowerCase() ||
+            p.brandName?.toLowerCase() === brandObj.name.toLowerCase()
+        ).length
+      : undefined,
+  });
 
   // Active filter items for pills
   const activePills: Array<{ label: string; removeQuery: Record<string, any> }> = [];
@@ -274,8 +339,28 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
   const endItem = Math.min(page * limit, total);
   const paginationItems = getPaginationItems(page, totalPages);
 
+  const breadcrumbItems = [
+    { name: 'Home', path: '/' },
+    { name: 'Catalog', path: '/products' },
+    ...(categoryObj
+      ? [{ name: categoryObj.name, path: `/products?category=${encodeURIComponent(categoryObj.id)}` }]
+      : []),
+    ...(brandObj && !categoryObj
+      ? [{ name: brandObj.name, path: `/products?brand=${encodeURIComponent(brandObj.id)}` }]
+      : []),
+    ...(seo.isSearch ? [{ name: seo.h1, path: seo.canonicalPath }] : []),
+  ];
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 transition-colors duration-200">
+      <JsonLd
+        data={[
+          buildBreadcrumbJsonLd(breadcrumbItems),
+          ...(products.length > 0
+            ? [buildItemListJsonLd({ name: seo.h1, canonicalPath: seo.canonicalPath, products })]
+            : []),
+        ]}
+      />
       {/* Breadcrumb & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
@@ -304,7 +389,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
             )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-            <span>Computer Hardware & Components</span>
+            <span>{seo.h1}</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-cyan-300 font-mono font-bold border border-blue-200 dark:border-blue-800">
               {total} Total Listings
             </span>
@@ -312,6 +397,12 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Enterprise procurement platform with real-time stock allocation across UAE logistics hubs.
           </p>
+          {seo.intro && (
+            <section aria-label={`${seo.h1} overview`} className="mt-3 max-w-3xl">
+              <h2 className="sr-only">{seo.h1} at NexTech Systems</h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{seo.intro}</p>
+            </section>
+          )}
         </div>
       </div>
 
@@ -424,6 +515,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
           </div>
 
           {/* Product Grid */}
+          {!seo.intro && <h2 className="sr-only">Products</h2>}
           {products.length > 0 ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -463,6 +555,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
                     {page > 1 ? (
                       <Link
                         href={buildPageUrl(page - 1)}
+                        rel="prev"
                         prefetch={true}
                         aria-label="Go to previous page"
                         className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-bold"
@@ -521,6 +614,7 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
                     {page < totalPages ? (
                       <Link
                         href={buildPageUrl(page + 1)}
+                        rel="next"
                         prefetch={true}
                         aria-label="Go to next page"
                         className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-bold"

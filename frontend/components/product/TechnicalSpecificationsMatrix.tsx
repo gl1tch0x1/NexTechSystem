@@ -528,9 +528,9 @@ export function TechnicalSpecificationsMatrix({
       <div className="p-6 sm:p-8 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Technical Specifications
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               Manufacturer specifications, hardware architecture, and system details
             </p>
@@ -599,9 +599,9 @@ export function TechnicalSpecificationsMatrix({
                       <GroupIcon className="w-4 h-4 text-tech-blue dark:text-cyan-400" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
                         {group.title}
-                      </h4>
+                      </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                         {group.subtitle}
                       </p>
@@ -656,9 +656,9 @@ export function TechnicalSpecificationsMatrix({
                 <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
                   Technologies & Capabilities
-                </h4>
+                </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                   Hardware acceleration, instruction sets &amp; integrated platform features
                 </p>

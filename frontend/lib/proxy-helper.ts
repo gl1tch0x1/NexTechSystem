@@ -611,10 +611,14 @@ export async function proxyToBackend(
   }
 
   // Server-side allowlist of protected path prefixes (fixed constant).
-  // Upload reads are public; mutating upload requests are authenticated.
+  // Upload reads are public (product imagery must load for guests and
+  // crawlers; the backend GET /upload/:filename is intentionally public);
+  // only mutating upload requests require authentication.
   const isAdminPath = cleanPath === '/admin' || cleanPath.startsWith('/admin/');
   const isUploadPath = cleanPath === '/upload' || cleanPath.startsWith('/upload/');
-  const isProtectedPath = isAdminPath || isUploadPath;
+  const isUploadWrite =
+    isUploadPath && request.method !== 'GET' && request.method !== 'HEAD';
+  const isProtectedPath = isAdminPath || isUploadWrite;
 
   // Enforce authentication for protected endpoints (fail closed)
   if (isProtectedPath && !authenticatedRole) {
@@ -653,7 +657,15 @@ export async function proxyToBackend(
       cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15000),
     });
 
-    const responseHeaders = new Headers({ 'Cache-Control': 'no-store' });
+    // Public upload reads carry the backend's cache policy (immutable,
+    // long-lived for GridFS assets); everything else stays no-store.
+    const isPublicUploadRead =
+      isUploadPath && (request.method === 'GET' || request.method === 'HEAD');
+    const responseHeaders = new Headers({
+      'Cache-Control': isPublicUploadRead
+        ? upstream.headers.get('cache-control') || 'public, max-age=86400'
+        : 'no-store',
+    });
     for (const name of ['content-type', 'content-disposition', 'retry-after', 'www-authenticate', 'location']) {
       const value = upstream.headers.get(name);
       if (value !== null) responseHeaders.set(name, value);

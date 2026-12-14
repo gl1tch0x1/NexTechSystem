@@ -129,6 +129,7 @@ export default function CargoWaybillModal({ order, onClose, onUpdateCargo }: Car
             </button>
             <button
               onClick={onClose}
+              aria-label="Close dialog"
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all cursor-pointer"
             >
               <X className="w-5 h-5" />

@@ -442,12 +442,11 @@ export default function AdminSettingsPage() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/orders/order_120c9356-1b17-4760-bb26-52be40f53216/invoice"
-            target="_blank"
+            href="/admin/orders"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>Preview Sample E-Bill</span>
+            <span>View Orders &amp; E-Bills</span>
           </Link>
 
           <button

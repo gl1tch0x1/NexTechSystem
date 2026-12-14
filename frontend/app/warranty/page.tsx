@@ -393,7 +393,7 @@ export default function WarrantyPage() {
           <p className="text-xs text-slate-400">View your digital e-bills and verified purchases directly in your account.</p>
         </div>
         <Link
-          href="/orders"
+          href="/account/orders"
           className="px-5 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-2 transition-all shrink-0 cursor-pointer"
         >
           <span>View Verified E-Bills</span>

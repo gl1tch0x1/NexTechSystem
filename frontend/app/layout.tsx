@@ -10,6 +10,9 @@ import { StoreShell } from '@/components/layout/StoreShell';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import SecurityDeterrent from '@/components/security/SecurityDeterrent';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { getSiteUrl, SITE_NAME } from '@/lib/seo/site-config';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '@/lib/seo/structured-data';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -39,15 +42,24 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '500', '600'],
 });
 
+// Production metadataBase: never localhost (a missing NEXT_PUBLIC_SITE_URL
+// previously caused canonical/OG URLs to be emitted as http://localhost:3000).
+// Individual pages override title/description/canonical via lib/seo builders;
+// this layout default is only the fallback for routes without their own metadata.
 export const metadata: Metadata = {
   title: {
-    default: 'Enterprise IT Hardware Supplier UAE | Computers, Servers & Networking',
+    default: 'Computer Hardware Store in Dubai | NexTech Systems',
     template: '%s | NexTech Systems',
   },
-  description: 'Shop enterprise computer hardware, Intel processors, NVIDIA GPUs, Dell servers and Cisco networking equipment in the UAE. Competitive pricing and GCC delivery.',
-  keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'UAE electronics, Dell Servers UAE, NVIDIA RTX GPU UAE, Cisco Networking Equipment UAE'],
-  authors: [{ name: 'NexTech Systems' }],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  description:
+    'Buy laptops, CPUs, GPUs, servers, storage and networking gear in Dubai, UAE. Enterprise hardware at NexTech Systems with GCC delivery.',
+  keywords: ['computer hardware', 'PC builder', 'enterprise servers', 'GPUs', 'workstations', 'B2B technology', 'Dell servers UAE', 'NVIDIA RTX GPU UAE', 'Cisco networking UAE'],
+  authors: [{ name: SITE_NAME }],
+  metadataBase: new URL(getSiteUrl()),
+  // NOTE: no layout-level canonical — it would cascade to every route and
+  // canonicalize the whole site to "/". Each public page sets its own
+  // self-referencing canonical via lib/seo (home page included).
+  robots: { index: true, follow: true },
   icons: {
     icon: [
       { url: '/favicon.ico?v=3', type: 'image/x-icon' },
@@ -56,12 +68,28 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'NexTech Systems - Enterprise Computer & Technology Platform',
-    description: 'B2B/B2C computer hardware and technology commerce platform with real-time compatibility matrix and dynamic multi-currency pricing.',
+    title: 'Computer Hardware Store in Dubai | NexTech Systems',
+    description:
+      'Buy laptops, CPUs, GPUs, servers, storage and networking gear in Dubai, UAE. Enterprise hardware at NexTech Systems with GCC delivery.',
     url: '/',
-    siteName: 'NexTech Systems',
+    siteName: SITE_NAME,
     locale: 'en_AE',
     type: 'website',
+    images: [
+      {
+        url: '/images/hero_rtx4090.jpg',
+        width: 996,
+        height: 732,
+        alt: 'NexTech Systems - computer hardware and IT infrastructure in Dubai, UAE',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Computer Hardware Store in Dubai | NexTech Systems',
+    description:
+      'Buy laptops, CPUs, GPUs, servers, storage and networking gear in Dubai, UAE. Enterprise hardware at NexTech Systems with GCC delivery.',
+    images: ['/images/hero_rtx4090.jpg'],
   },
 };
 
@@ -73,6 +101,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} light`}>
       <body suppressHydrationWarning className="font-sans min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-tech-blue selection:text-white transition-colors duration-200 w-full max-w-full overflow-x-clip">
+        <JsonLd data={[buildOrganizationJsonLd(), buildWebSiteJsonLd()]} />
         <SecurityDeterrent />
         <GoogleAnalytics />
         <ThemeProvider>

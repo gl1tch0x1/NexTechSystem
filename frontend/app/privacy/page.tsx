@@ -1,11 +1,14 @@
 
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = {
-  title: 'Privacy Policy & Data Protection | NexTech Systems',
-  description: 'Enterprise data protection guidelines, UAE Personal Data Protection Law (PDPL) compliance, and encrypted customer data governance.',
-};
+export const metadata = buildStaticPageMetadata({
+  title: 'Privacy Policy & Data Protection',
+  description:
+    'How NexTech Systems collects, uses and protects customer data under the UAE Personal Data Protection Law (PDPL), including retention and your rights.',
+  canonicalPath: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (

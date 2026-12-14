@@ -383,14 +383,14 @@ export function AdvancedCatalogFilter({
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <h2 className="text-sm font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                 <span>Filter Catalog</span>
                 {activeFilterCount > 0 && (
                   <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-mono font-bold flex items-center justify-center shadow-xs">
                     {activeFilterCount}
                   </span>
                 )}
-              </h3>
+              </h2>
               <p className="text-[11px] text-slate-400 font-medium">{totalResults} SKUs Available</p>
             </div>
           </div>
@@ -412,10 +412,10 @@ export function AdvancedCatalogFilter({
             onClick={() => toggleSection('categories')}
             className="flex items-center justify-between cursor-pointer group select-none"
           >
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
               <span>Hardware Taxonomy</span>
-            </h4>
+            </h3>
             {openSections.categories ? (
               <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200" />
             ) : (
@@ -673,12 +673,12 @@ export function AdvancedCatalogFilter({
             onClick={() => toggleSection('price')}
             className="flex items-center justify-between cursor-pointer group select-none"
           >
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <span>Price & Budget</span>
               <span className="text-[10px] font-mono text-slate-400 font-normal">
                 ({currentCurrency.code})
               </span>
-            </h4>
+            </h3>
             {openSections.price ? (
               <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200" />
             ) : (
@@ -760,10 +760,10 @@ export function AdvancedCatalogFilter({
             onClick={() => toggleSection('brands')}
             className="flex items-center justify-between cursor-pointer group select-none"
           >
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
               <span>OEM Brands</span>
-            </h4>
+            </h3>
             {openSections.brands ? (
               <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200" />
             ) : (

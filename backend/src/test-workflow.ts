@@ -105,6 +105,11 @@ async function runComprehensiveTest() {
     const expectedCardTotal = Math.round((expectedBaseTotal + expectedCardSurcharge) * 100) / 100;
     const expectedCodFreeTotal = expectedBaseTotal;
     const expectedCodPaidTotal = Math.round((expectedBaseTotal + 25) * 100) / 100;
+    // IN_STORE: 5% discount applies before VAT (pricing.service), free pickup shipping.
+    const expectedInStoreDiscount = Math.round(productPrice * 0.05 * 100) / 100;
+    const expectedInStoreTaxable = Math.round((expectedSubtotal - expectedInStoreDiscount) * 100) / 100;
+    const expectedInStoreTax = Math.round(expectedInStoreTaxable * 0.05 * 100) / 100;
+    const expectedInStoreTotal = Math.round((expectedInStoreTaxable + expectedInStoreTax) * 100) / 100;
 
     console.log(`[Test Setup] Using product "${testProduct.name}" (SKU: ${testProduct.sku}, Price: AED ${productPrice})`);
 
@@ -409,7 +414,7 @@ async function runComprehensiveTest() {
     const otpInStoreRes = await fetch(`${BASE_URL}/orders/request-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
-      body: JSON.stringify({ total: productPrice, itemsCount: 1, currency: 'AED' }),
+      body: JSON.stringify({ total: expectedInStoreTotal, itemsCount: 1, currency: 'AED' }),
     });
     const otpInStoreData = (await otpInStoreRes.json()) as any;
 
@@ -429,8 +434,8 @@ async function runComprehensiveTest() {
     const inStoreData = inStoreOrder.data || inStoreOrder;
     console.log('In-Store Order Total:', inStoreData.total, 'Discount:', inStoreData.discount, 'In-Store Discount:', inStoreData.inStoreDiscount, 'Shipping Fee:', inStoreData.shippingFee);
 
-    if (inStoreData.paymentMethod !== 'IN_STORE' || inStoreData.inStoreDiscountRate !== 5 || inStoreData.shippingFee !== 0 || inStoreData.paymentStatus !== 'PENDING') {
-      throw new Error(`In-Store payment order verification failed: paymentMethod=${inStoreData.paymentMethod}, rate=${inStoreData.inStoreDiscountRate}, shipping=${inStoreData.shippingFee}, paymentStatus=${inStoreData.paymentStatus}`);
+    if (inStoreData.paymentMethod !== 'IN_STORE' || inStoreData.inStoreDiscountRate !== 5 || inStoreData.shippingFee !== 0 || inStoreData.paymentStatus !== 'PENDING' || inStoreData.total !== expectedInStoreTotal) {
+      throw new Error(`In-Store payment order verification failed: paymentMethod=${inStoreData.paymentMethod}, rate=${inStoreData.inStoreDiscountRate}, shipping=${inStoreData.shippingFee}, paymentStatus=${inStoreData.paymentStatus}, total=${inStoreData.total} (expected ${expectedInStoreTotal})`);
     }
     console.log('✅ In-Store Payment verified with 5% instant discount, 0 AED shipping fee, and PENDING store payment status');
 
