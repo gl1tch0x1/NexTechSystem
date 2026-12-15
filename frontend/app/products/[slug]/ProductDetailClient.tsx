@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import BnplPromoBadge from '@/components/checkout/BnplPromoBadge';
 import { useProductEnquiry } from '@/lib/product-enquiry-context';
 import { getProductAvailability, extractStorageConfigurations } from '@/lib/product-availability';
@@ -309,25 +310,42 @@ export function ProductDetailClient({ product }: { product: Product }) {
           className="aspect-[4/3] rounded-2xl bg-white flex items-center justify-center overflow-hidden border border-slate-200/80 dark:border-slate-800 relative cursor-zoom-in select-none"
         >
           {/* Clean full-frame product image with cursor-tracked hover zoom */}
-          <img
-            src={selectedImage || initialDisplayImage}
-            alt={product.name}
-            title={product.name}
-            width={800}
-            height={600}
-            fetchPriority="high"
-            decoding="async"
-            onError={(e) => {
-              if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
-                e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
-              }
-            }}
-            style={{
-              transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-              transform: isHoverZooming ? 'scale(2.25)' : 'scale(1)',
-            }}
-            className="w-full h-full object-contain transition-transform duration-150 ease-out will-change-transform"
-          />
+          {(selectedImage || initialDisplayImage).startsWith('data:') ? (
+            <img
+              src={selectedImage || initialDisplayImage}
+              alt={product.name}
+              title={product.name}
+              width={800}
+              height={600}
+              fetchPriority="high"
+              decoding="async"
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                transform: isHoverZooming ? 'scale(2.25)' : 'scale(1)',
+              }}
+              className="w-full h-full object-contain transition-transform duration-150 ease-out will-change-transform"
+            />
+          ) : (
+            <Image
+              src={selectedImage || initialDisplayImage}
+              alt={product.name}
+              title={product.name}
+              width={1200}
+              height={900}
+              priority
+              sizes="(max-width: 1024px) 100vw, 600px"
+              onError={(e) => {
+                if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
+                  e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
+                }
+              }}
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                transform: isHoverZooming ? 'scale(2.25)' : 'scale(1)',
+              }}
+              className="w-full h-full object-contain transition-transform duration-150 ease-out will-change-transform"
+            />
+          )}
         </div>
 
         {/* Thumbnail Selector */}

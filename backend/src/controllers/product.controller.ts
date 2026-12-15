@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import { productService } from '../services/product.service.js';
-import { productRepository } from '../repositories/product.repository.js';
 import { categoryRepository } from '../repositories/category.repository.js';
 import { brandRepository } from '../repositories/brand.repository.js';
 import { bannerRepository } from '../repositories/banner.repository.js';
@@ -152,11 +151,13 @@ export class ProductController {
       return;
     }
 
-    const reviews = await reviewRepository.findByProduct(product.id);
-    const relatedProducts = await productService.getProducts({
-      categoryId: product.categoryId,
-      limit: 4,
-    });
+    const [reviews, relatedProducts] = await Promise.all([
+      reviewRepository.findByProduct(product.id),
+      productService.getProducts({
+        categoryId: product.categoryId,
+        limit: 4,
+      }),
+    ]);
 
     res.json({
       success: true,
@@ -172,7 +173,7 @@ export class ProductController {
 
   async getCategories(_req: Request, res: Response): Promise<void> {
     const categories = await categoryRepository.findActive();
-    const allProducts = await productRepository.find();
+    const allProducts = await productService.getAllProducts();
     const activeProducts = allProducts.filter(p => p.isActive && (p.approvalStatus === 'APPROVED' || p.approvalStatus === 'ACTIVE'));
     const enriched = categories.map(cat => {
       const count = activeProducts.filter(p => productService.matchesCategory(p, cat.id, cat.id)).length;

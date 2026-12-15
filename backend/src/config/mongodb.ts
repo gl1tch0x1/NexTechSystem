@@ -86,6 +86,7 @@ class MongoDbManager {
       // Verify connection with ping
       await this.db.command({ ping: 1 });
       await this.deduplicateProductIds();
+      await this.ensurePerformanceIndexes();
       this.connected = true;
       this.lastConnectedAt = new Date().toISOString();
       this.lastError = null;
@@ -128,6 +129,37 @@ class MongoDbManager {
 
   public isConnected(): boolean {
     return this.connected && this.db !== null;
+  }
+
+  /**
+   * Lookup indexes for the hot catalogue paths. Without these, slug/SKU
+   * lookups and filtered list queries degrade to full collection scans
+   * against Atlas on every request (product detail alone issued 3+
+   * sequential scans). createIndex is idempotent, so this is cheap to
+   * run on every connect.
+   */
+  private async ensurePerformanceIndexes(): Promise<void> {
+    if (!this.db) return;
+    const specs: Array<{ collection: string; keys: Record<string, 1 | -1> }> = [
+      { collection: 'products', keys: { slug: 1 } },
+      { collection: 'products', keys: { sku: 1 } },
+      { collection: 'products', keys: { categoryId: 1 } },
+      { collection: 'products', keys: { brandId: 1 } },
+      { collection: 'products', keys: { isActive: 1, approvalStatus: 1 } },
+      { collection: 'products', keys: { resellerId: 1 } },
+      { collection: 'categories', keys: { slug: 1 } },
+      { collection: 'brands', keys: { slug: 1 } },
+      { collection: 'users', keys: { email: 1 } },
+      { collection: 'orders', keys: { userId: 1 } },
+      { collection: 'reviews', keys: { productId: 1 } },
+    ];
+    const results = await Promise.allSettled(
+      specs.map(({ collection, keys }) => this.db!.collection(collection).createIndex(keys))
+    );
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) {
+      console.warn(`[MongoDB] Performance index setup: ${failed} of ${specs.length} indexes failed to create.`);
+    }
   }
 
   private async deduplicateProductIds(): Promise<void> {

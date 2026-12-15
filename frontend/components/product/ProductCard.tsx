@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Product } from '@/types';
 import { useCart } from '@/lib/cart-context';
 import { useCurrency } from '@/lib/currency-context';
@@ -179,21 +180,34 @@ export function ProductCard({ product }: { product: Product }) {
 
         {/* Product Image */}
         <Link href={`/products/${(product.slug || '').toLowerCase()}`} prefetch={true} className="w-full h-full flex items-center justify-center relative z-0">
-          <img
-            src={displayImage}
-            alt={product.name}
-            title={product.name}
-            width={800}
-            height={600}
-            loading="lazy"
-            decoding="async"
-            onError={(e) => {
-              if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
-                e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
-              }
-            }}
-            className="w-full h-full object-contain filter drop-shadow-md group-hover:scale-108 transition-transform duration-500"
-          />
+          {displayImage.startsWith('data:') ? (
+            <img
+              src={displayImage}
+              alt={product.name}
+              title={product.name}
+              width={800}
+              height={600}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-contain filter drop-shadow-md group-hover:scale-108 transition-transform duration-500"
+            />
+          ) : (
+            <Image
+              src={displayImage}
+              alt={product.name}
+              title={product.name}
+              width={800}
+              height={600}
+              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 400px"
+              loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== DEFAULT_PRODUCT_PLACEHOLDER) {
+                  e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
+                }
+              }}
+              className="w-full h-full object-contain filter drop-shadow-md group-hover:scale-108 transition-transform duration-500"
+            />
+          )}
         </Link>
       </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Product, HeroHighlight } from '@/types';
 import { useCart } from '@/lib/cart-context';
@@ -384,15 +385,8 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                 title="Click to inspect full-resolution hardware image"
               >
                 <AnimatePresence mode="wait">
-                  <motion.img
+                  <motion.div
                     key={selectedTabId}
-                    src={resolvedImage}
-                    alt={displayName}
-                    title={displayName}
-                    width={1200}
-                    height={900}
-                    fetchPriority="high"
-                    onError={handleProductImageError}
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{
                       opacity: 1,
@@ -409,8 +403,32 @@ export function HeroShowcase({ products = [], highlights }: HeroShowcaseProps) {
                       y: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
                       opacity: { duration: 0.22 },
                     }}
-                    className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.18)] dark:drop-shadow-[0_25px_45px_rgba(0,0,0,0.75)] select-none pointer-events-none"
-                  />
+                    className="w-full h-full"
+                  >
+                    {resolvedImage.startsWith('data:') ? (
+                      <img
+                        src={resolvedImage}
+                        alt={displayName}
+                        title={displayName}
+                        width={1200}
+                        height={900}
+                        onError={handleProductImageError}
+                        className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.18)] dark:drop-shadow-[0_25px_45px_rgba(0,0,0,0.75)] select-none pointer-events-none"
+                      />
+                    ) : (
+                      <Image
+                        src={resolvedImage}
+                        alt={displayName}
+                        title={displayName}
+                        width={1200}
+                        height={900}
+                        priority
+                        sizes="(max-width: 1024px) 100vw, 700px"
+                        onError={handleProductImageError}
+                        className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.18)] dark:drop-shadow-[0_25px_45px_rgba(0,0,0,0.75)] select-none pointer-events-none"
+                      />
+                    )}
+                  </motion.div>
                 </AnimatePresence>
 
                 {/* Subtle visual zoom affordance badge on hover */}

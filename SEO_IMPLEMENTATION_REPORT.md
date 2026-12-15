@@ -299,3 +299,56 @@ distinct 404 assets behind the report:
 Recommended admin follow-up (optional, not code-blocking): re-upload the missing images
 for `server-ram-64gb` and `acer-aspire-14-ai-a14-52mt-94h5-c75epf` in the live admin so
 the real photos appear instead of placeholders.
+
+---
+
+## Addendum 4 — performance audit & optimisation
+
+Baseline (production build, local backend) → after fixes:
+
+| Surface | Before | After |
+|---|---|---|
+| `GET /api/products?limit=10` (warm) | ~203 ms | **~16 ms** (30 s list cache) |
+| `GET /api/products/:slug` | ~762 ms | **~190 ms** (indexes + parallel reviews/related + cache) |
+| `GET /api/products/categories` | ~230 ms | ~53 ms |
+| Homepage TTFB (warm) | ~527 ms | **~42–64 ms** (ISR) |
+| PDP TTFB (warm) | ~48 ms (fetch-cache) | ~20 ms |
+| Largest client JS chunk | **512 kB** (bundled products.json) | **223 kB** (framework) |
+| Unique initial JS (home) | ~1.9 MB | ~1.1 MB |
+
+Root causes & fixes:
+
+1. **Entire catalogue bundled into client JS (512 kB chunk).**
+   `TaxonomyExplorer` (client) imported `matchesCategoryFilter` from `catalog-service`,
+   dragging `data/products.json` (~1 MB) into the browser bundle. Extracted the pure
+   helpers (`matchesCategoryFilter`, `getProductDisplayPriority`) into
+   `lib/category-match.ts`; `catalog-service` re-exports them for server callers.
+2. **Backend full-collection scans per request.** Only `products.id` was indexed; every
+   slug/SKU/category/brand lookup scanned Atlas, and `getProducts` re-fetched + deduped
+   the whole collection on every call (detail endpoint: 3–4 sequential scans).
+   Added indexes (products slug/sku/categoryId/brandId/isActive+approvalStatus/resellerId,
+   categories/brands slug, users email, orders userId, reviews productId — created on
+   connect, idempotent), a 30 s TTL deduped-list cache in `ProductService` (invalidated on
+   create/update/delete/approval changes; cart/checkout pricing still reads by id), and
+   parallelised reviews+related in the detail controller.
+3. **Homepage uncached.** Was `force-dynamic` with four `no-store` API fetches per hit.
+   Now ISR (`revalidate = 60`, fetches cached 60–300 s): warm TTFB 527 ms → ~50 ms.
+4. **Blocking fsync in the request path.** `syncCatalogStoreFromDisk` fstat-ed 5 candidate
+   files on *every* catalogue call; throttled to ≥2 s/process. `getSortedCatalog` (dedupe +
+   priority sort) memoized by source mtime.
+5. **Un-optimised images.** ProductCard, PDP gallery main image, and the hero stage now use
+   `next/image` (responsive srcset, AVIF/WebP negotiation, `priority` on LCP images) with
+   data-URI placeholder fallback preserved; added the external hosts the catalogue
+   actually uses (Amazon media, ASUS CDN, Intel Scene7, Samsung, WorldVectorLogo) to
+   `remotePatterns`.
+6. **Non-critical JS in the initial bundle.** AI chatbot and the ⌘K command palette are
+   now `next/dynamic` client-split; below-fold homepage sections (hardware matrix,
+   benchmarks, taxonomy, bento grid, testimonials, compatibility teaser) are code-split
+   while remaining server-rendered to HTML (SEO/content unchanged, verified).
+
+Verification: backend unit **214/214** ✅, backend e2e ✅, frontend tests **28/28** ✅,
+frontend/backend `tsc` ✅, production build ✅; timed re-measurement (10/10 checks):
+backend list ~16 ms warm, detail ~190 ms, home warm TTFB ~42 ms, PDP warm ~20 ms,
+optimizer serves resized WebP (54 kB sample), no JS chunk >300 kB, below-fold SSR intact.
+Remaining known cost: `GET /api/content/homepage` ~296 ms (only paid on ISR regeneration,
+every 60 s, off the user path) and the 276 kB Tailwind stylesheet (~35 kB gzipped).

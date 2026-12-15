@@ -7,7 +7,7 @@ import { CartProvider } from '@/lib/cart-context';
 import { CurrencyProvider } from '@/lib/currency-context';
 import { ProductEnquiryProvider } from '@/lib/product-enquiry-context';
 import { StoreShell } from '@/components/layout/StoreShell';
-import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
+import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPaletteLazy';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import SecurityDeterrent from '@/components/security/SecurityDeterrent';
 import { JsonLd } from '@/components/seo/JsonLd';

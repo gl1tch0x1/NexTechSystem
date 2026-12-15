@@ -32,6 +32,26 @@ const nextConfig = {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
       },
+      {
+        protocol: "https",
+        hostname: "m.media-amazon.com",
+      },
+      {
+        protocol: "https",
+        hostname: "dlcdnwebimgs.asus.com",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.worldvectorlogo.com",
+      },
+      {
+        protocol: "https",
+        hostname: "intelcorp.scene7.com",
+      },
+      {
+        protocol: "https",
+        hostname: "images.samsung.com",
+      },
       // Localhost image hosts are dev-only: never optimize/emulate them in
       // production, where they would surface as dead localhost URLs.
       ...(process.env.NODE_ENV === 'production'

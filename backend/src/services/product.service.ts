@@ -140,6 +140,53 @@ export function getProductDisplayPriority(p: Product): number {
 }
 
 export class ProductService {
+  /**
+   * Full-catalogue list cache (30s TTL).
+   *
+   * Every catalogue read used to fetch the entire products collection
+   * from Atlas and dedupe it in memory (~200ms+ per request, and the
+   * product-detail endpoint did this 3-4 times sequentially). The
+   * deduped list is now cached briefly and invalidated on every
+   * mutation below; stock/price-sensitive paths (cart calculation,
+   * checkout) still read documents directly by id, never this cache.
+   */
+  private static readonly ALL_PRODUCTS_TTL_MS = 30_000;
+  private allProductsCache: { at: number; data: Product[] } | null = null;
+  private allProductsInflight: Promise<Product[]> | null = null;
+
+  private invalidateProductListCache(): void {
+    this.allProductsCache = null;
+  }
+
+  private async loadAllProductsCached(): Promise<Product[]> {
+    const now = Date.now();
+    if (this.allProductsCache && now - this.allProductsCache.at < ProductService.ALL_PRODUCTS_TTL_MS) {
+      return [...this.allProductsCache.data];
+    }
+    if (!this.allProductsInflight) {
+      this.allProductsInflight = (async () => {
+        const fetched = await productRepository.find();
+        const uniqueProducts = new Map<string, Product>();
+        for (const product of fetched) {
+          const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
+          if (!identity) continue;
+          if (!uniqueProducts.has(identity)) uniqueProducts.set(identity, product);
+        }
+        const data = Array.from(uniqueProducts.values());
+        this.allProductsCache = { at: Date.now(), data };
+        return data;
+      })().finally(() => {
+        this.allProductsInflight = null;
+      });
+    }
+    return [...(await this.allProductsInflight)];
+  }
+
+  /** Deduped full catalogue (cached) for read-only aggregations. */
+  async getAllProducts(): Promise<Product[]> {
+    return this.loadAllProductsCached();
+  }
+
   async getProducts(filter: ProductFilterQuery = {}): Promise<{
     products: Product[];
     total: number;
@@ -152,16 +199,7 @@ export class ProductService {
       priceRange: { min: number; max: number };
     };
   }> {
-    let allProducts = await productRepository.find();
-    const uniqueProducts = new Map<string, Product>();
-    for (const product of allProducts) {
-      const identity = product.id?.trim() || product.sku?.trim() || product.slug?.trim();
-      if (!identity) continue;
-      if (!uniqueProducts.has(identity)) {
-        uniqueProducts.set(identity, product);
-      }
-    }
-    allProducts = Array.from(uniqueProducts.values());
+    let allProducts = await this.loadAllProductsCached();
 
     // Public storefront catalog: strictly return active and admin-approved products
     // (Admin requests with filter.isAdmin: true bypass this filter to view drafts, pending, and inactive SKUs)
@@ -637,7 +675,7 @@ export class ProductService {
       const seenSkus = new Set<string>();
       if (data.sku) seenSkus.add(data.sku.trim().toLowerCase());
 
-      const allProducts = await productRepository.find();
+      const allProducts = await this.loadAllProductsCached();
 
       for (let i = 0; i < data.variants.length; i++) {
         const v = data.variants[i];
@@ -781,7 +819,7 @@ export class ProductService {
     }
 
     // 6. Case-insensitive Name / Title / Partial Slug search across all catalog products
-    const all = await productRepository.find();
+    const all = await this.loadAllProductsCached();
     const lowerDecoded = decoded.toLowerCase();
     const found = all.find(p => {
       const pName = (p.name || '').toLowerCase();
@@ -863,6 +901,7 @@ export class ProductService {
     };
 
     const created = await productRepository.create(newProduct);
+    this.invalidateProductListCache();
     return created;
   }
 
@@ -921,13 +960,16 @@ export class ProductService {
     updates.updatedAt = new Date().toISOString();
 
     const updated = await productRepository.update(targetId, updates);
+    this.invalidateProductListCache();
     return updated;
   }
 
   async deleteProduct(id: string): Promise<boolean> {
     const product = (await productRepository.findById(id)) || (await productRepository.findBySlug(id)) || (await productRepository.findBySku(id));
     const targetId = product ? product.id : id;
-    return productRepository.delete(targetId);
+    const deleted = await productRepository.delete(targetId);
+    if (deleted) this.invalidateProductListCache();
+    return deleted;
   }
 
   async setApprovalStatus(id: string, status: ProductApprovalStatus, rejectionReason?: string, adminUserId?: string): Promise<Product | null> {
@@ -940,6 +982,7 @@ export class ProductService {
       rejectionReason: status === 'REJECTED' ? rejectionReason : undefined,
       isActive: status === 'APPROVED',
     });
+    this.invalidateProductListCache();
 
     if (adminUserId) {
       const actingAdmin = await userRepository.findById(adminUserId);

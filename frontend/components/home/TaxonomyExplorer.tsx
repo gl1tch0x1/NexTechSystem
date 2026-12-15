@@ -19,7 +19,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { Category, Product } from '@/types';
-import { matchesCategoryFilter } from '@/lib/catalog-service';
+import { matchesCategoryFilter } from '@/lib/category-match';
 import { DEFAULT_CATEGORIES } from '@/lib/default-taxonomy';
 
 interface TaxonomyExplorerProps {

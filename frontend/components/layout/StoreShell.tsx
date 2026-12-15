@@ -4,7 +4,12 @@ import React, { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { AIChatbotModal } from '@/components/ui/AIChatbotModal';
+import dynamic from 'next/dynamic';
+
+const AIChatbotModal = dynamic(
+  () => import('@/components/ui/AIChatbotModal').then((m) => m.AIChatbotModal),
+  { ssr: false }
+);
 import { NavigationProgress } from '@/components/layout/NavigationProgress';
 
 export function StoreShell({ children }: { children: React.ReactNode }) {

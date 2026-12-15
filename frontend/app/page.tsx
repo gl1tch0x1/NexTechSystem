@@ -3,13 +3,30 @@ import { Product, Category, Brand, HomePageContent } from '@/types';
 import { HeroShowcase } from '@/components/home/HeroShowcase';
 import { BrandMarquee } from '@/components/home/BrandMarquee';
 import { VoucherClaimBanner } from '@/components/home/VoucherClaimBanner';
-import { EnhancedHardwareMatrix } from '@/components/home/EnhancedHardwareMatrix';
 import { EnterpriseSolutions } from '@/components/home/EnterpriseSolutions';
-import { CompatibilityTeaser } from '@/components/home/CompatibilityTeaser';
-import { LiveStatsAndBenchmarks } from '@/components/home/LiveStatsAndBenchmarks';
-import { EnterpriseBentoGrid } from '@/components/home/EnterpriseBentoGrid';
-import { TaxonomyExplorer } from '@/components/home/TaxonomyExplorer';
-import { ClientTestimonials } from '@/components/home/ClientTestimonials';
+import dynamic from 'next/dynamic';
+
+// Below-fold sections are code-split (still server-rendered to HTML, so
+// SEO/content is unchanged) to keep framer-motion-heavy interactive
+// widgets out of the initial homepage bundle.
+const EnhancedHardwareMatrix = dynamic(() =>
+  import('@/components/home/EnhancedHardwareMatrix').then((m) => m.EnhancedHardwareMatrix)
+);
+const CompatibilityTeaser = dynamic(() =>
+  import('@/components/home/CompatibilityTeaser').then((m) => m.CompatibilityTeaser)
+);
+const LiveStatsAndBenchmarks = dynamic(() =>
+  import('@/components/home/LiveStatsAndBenchmarks').then((m) => m.LiveStatsAndBenchmarks)
+);
+const EnterpriseBentoGrid = dynamic(() =>
+  import('@/components/home/EnterpriseBentoGrid').then((m) => m.EnterpriseBentoGrid)
+);
+const TaxonomyExplorer = dynamic(() =>
+  import('@/components/home/TaxonomyExplorer').then((m) => m.TaxonomyExplorer)
+);
+const ClientTestimonials = dynamic(() =>
+  import('@/components/home/ClientTestimonials').then((m) => m.ClientTestimonials)
+);
 import { getApiUrl } from '@/lib/api-client';
 import { FALLBACK_HOMEPAGE_CONTENT } from '@/lib/fallback-data';
 import { buildPageMetadata, HOME_SEO } from '@/lib/seo/metadata';
@@ -22,8 +39,9 @@ import {
   matchesCategoryFilter,
 } from '@/lib/catalog-service';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+// ISR: regenerate at most once a minute instead of on every request
+// (was force-dynamic + no-store fetches = 4 uncached API calls per hit).
+export const revalidate = 60;
 
 export const metadata = buildPageMetadata({
   title: HOME_SEO.title,
@@ -40,10 +58,10 @@ async function getHomeData(): Promise<{
 }> {
   try {
     const [resProd, resCat, resBrand, resContent] = await Promise.allSettled([
-      fetch(getApiUrl('/products?limit=50'), { cache: 'no-store' }),
-      fetch(getApiUrl('/products/categories'), { cache: 'no-store' }),
-      fetch(getApiUrl('/products/brands'), { cache: 'no-store' }),
-      fetch(getApiUrl('/content/homepage'), { cache: 'no-store' })
+      fetch(getApiUrl('/products?limit=50'), { next: { revalidate: 60 } }),
+      fetch(getApiUrl('/products/categories'), { next: { revalidate: 300 } }),
+      fetch(getApiUrl('/products/brands'), { next: { revalidate: 300 } }),
+      fetch(getApiUrl('/content/homepage'), { next: { revalidate: 60 } })
     ]);
 
     let products: Product[] = [];
