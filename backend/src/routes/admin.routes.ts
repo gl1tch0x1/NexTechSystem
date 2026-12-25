@@ -111,12 +111,6 @@ router.post('/cms/features', requireRole('ADMIN'), (req, res, next) => adminCont
 router.put('/cms/features/:id', requireRole('ADMIN'), (req, res, next) => adminController.updateBentoFeature(req, res).catch(next));
 router.delete('/cms/features/:id', requireRole('ADMIN'), (req, res, next) => adminController.deleteBentoFeature(req, res).catch(next));
 
-// 14b. Advertisement Pamphlet Popup (ADMIN & PRODUCT_EDITOR only — customers/resellers cannot add)
-router.get('/cms/advertisements', requireRole('ADMIN', 'PRODUCT_EDITOR'), (req, res, next) => adminController.getAdvertisements(req, res).catch(next));
-router.post('/cms/advertisements', requireRole('ADMIN', 'PRODUCT_EDITOR'), (req, res, next) => adminController.createAdvertisement(req, res).catch(next));
-router.put('/cms/advertisements/:id', requireRole('ADMIN', 'PRODUCT_EDITOR'), (req, res, next) => adminController.updateAdvertisement(req, res).catch(next));
-router.delete('/cms/advertisements/:id', requireRole('ADMIN', 'PRODUCT_EDITOR'), (req, res, next) => adminController.deleteAdvertisement(req, res).catch(next));
-
 // 15. MongoDB Enterprise Database & Telemetry (Strictly ADMIN only)
 router.get('/database/status', requireRole('ADMIN'), (req, res, next) => adminController.getDatabaseStatus(req, res).catch(next));
 router.post('/database/sync-to-mongo', requireRole('ADMIN'), (req, res, next) => adminController.syncToMongo(req, res).catch(next));

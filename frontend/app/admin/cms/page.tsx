@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { AnnouncementManager } from '@/components/admin/AnnouncementManager';
-import { AdvertisementManager } from '@/components/admin/AdvertisementManager';
 
 const ICON_OPTIONS = [
   { id: 'truck', label: 'Logistics Truck', icon: Truck },
@@ -42,16 +41,8 @@ const ICON_OPTIONS = [
 ];
 
 export default function AdminCmsPage() {
-  const { token, role } = useAuth();
-  // Product Editors may add advertisement pamphlets only — every other CMS
-  // tab (and its ADMIN-only APIs) stays hidden/unavailable to them.
-  const isProductEditor = role === 'PRODUCT_EDITOR';
-  const canManageAdvertisements = role === 'ADMIN' || isProductEditor;
-  const [activeTab, setActiveTab] = useState<'bento' | 'sections' | 'announcements' | 'advertisements'>('bento');
-
-  useEffect(() => {
-    if (isProductEditor) setActiveTab('advertisements');
-  }, [isProductEditor]);
+  const { token } = useAuth();
+  const [activeTab, setActiveTab] = useState<'bento' | 'sections' | 'announcements'>('bento');
 
   // Sections State
   const [sections, setSections] = useState<StorefrontSectionConfig[]>([]);
@@ -111,11 +102,11 @@ export default function AdminCmsPage() {
   };
 
   useEffect(() => {
-    if (token && !isProductEditor) {
+    if (token) {
       fetchLayout();
       fetchFeatures();
     }
-  }, [token, isProductEditor]);
+  }, [token]);
 
   // Section Ordering
   const moveSection = (index: number, direction: 'up' | 'down') => {
@@ -310,16 +301,14 @@ export default function AdminCmsPage() {
             <span>View Live Store</span>
           </Link>
 
-          {!isProductEditor && (
-            <button
-              onClick={handleSaveSections}
-              disabled={saving}
-              className="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-            >
-              {saving ? <Sparkles className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>Publish Changes</span>
-            </button>
-          )}
+          <button
+            onClick={handleSaveSections}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? <Sparkles className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>Publish Changes</span>
+          </button>
         </div>
       </div>
 
@@ -348,9 +337,7 @@ export default function AdminCmsPage() {
       )}
 
       {/* Modern Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {!isProductEditor && (
-        <>
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button
           onClick={() => setActiveTab('bento')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
@@ -392,29 +379,10 @@ export default function AdminCmsPage() {
           <Megaphone className="w-4 h-4" />
           <span>Announcement Bar</span>
         </button>
-        </>
-        )}
-
-        {canManageAdvertisements && (
-          <button
-            onClick={() => setActiveTab('advertisements')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              activeTab === 'advertisements'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <Megaphone className="w-4 h-4" />
-            <span>Advertisement</span>
-            <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-mono font-black">
-              Pamphlet Popup
-            </span>
-          </button>
-        )}
       </div>
 
       {/* TAB 1: WHY ENTERPRISE TECH TEAMS TRUST NEXTECH (BENTO GRID) */}
-      {!isProductEditor && activeTab === 'bento' && (
+      {activeTab === 'bento' && (
         <div className="space-y-6">
           {/* Section Heading Customizer Card */}
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
@@ -572,7 +540,7 @@ export default function AdminCmsPage() {
       )}
 
       {/* TAB 2: STOREFRONT SECTIONS & ARRANGEMENT */}
-      {!isProductEditor && activeTab === 'sections' && (
+      {activeTab === 'sections' && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div>
@@ -675,13 +643,8 @@ export default function AdminCmsPage() {
       )}
 
       {/* TAB 3: TOP ANNOUNCEMENT BAR & NOTIFICATIONS */}
-      {!isProductEditor && activeTab === 'announcements' && (
+      {activeTab === 'announcements' && (
         <AnnouncementManager />
-      )}
-
-      {/* TAB 4: ADVERTISEMENT PAMPHLET POPUP (ADMIN & PRODUCT_EDITOR only) */}
-      {canManageAdvertisements && activeTab === 'advertisements' && (
-        <AdvertisementManager />
       )}
 
       {/* EDIT / CREATE BENTO FEATURE MODAL */}

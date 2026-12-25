@@ -452,33 +452,11 @@ export interface Banner {
   title: string;
   subtitle?: string;
   badgeText?: string;
-  badge?: string;
   link?: string;
-  linkUrl?: string;
   buttonText?: string;
   image: string;
   imageUrl?: string;
-  altText?: string;
-  position?: 'HERO' | 'PROMO_SECTION' | 'SIDEBAR' | 'POPUP';
-  order?: number;
-  startDate?: string;
-  endDate?: string;
   isActive?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-/** Advertisement pamphlet (Banner with position POPUP) shown on site open. */
-export interface Advertisement extends Omit<Banner, 'image' | 'position'> {
-  position: 'POPUP';
-  image: string;
-  imageUrl: string;
-  linkUrl: string;
-}
-
-export interface AdvertisementPopupResponse {
-  advertisement: Advertisement | null;
-  advertisements: Advertisement[];
 }
 
 export interface Review {

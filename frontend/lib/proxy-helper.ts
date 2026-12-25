@@ -629,10 +629,7 @@ export async function proxyToBackend(
   }
 
   if (isProtectedPath && isAdminPath) {
-    // Product Editors may use catalog endpoints and ONLY the advertisement
-    // sub-path under CMS (never the rest of /admin/cms, which stays ADMIN-only).
-    const editorAllowed = /^\/admin\/(?:products|categories|brands|presence)(?:\/|$)/.test(cleanPath)
-      || /^\/admin\/cms\/advertisements(?:\/|$)/.test(cleanPath);
+    const editorAllowed = /^\/admin\/(?:products|categories|brands|presence)(?:\/|$)/.test(cleanPath);
     if (authenticatedRole !== 'ADMIN' && !(authenticatedRole === 'PRODUCT_EDITOR' && editorAllowed)) {
       return Response.json(
         { success: false, error: { code: 'FORBIDDEN', message: 'Administrator access required.' } },

@@ -11,9 +11,6 @@ import { categoryRepository } from '../repositories/category.repository.js';
 import { brandRepository } from '../repositories/brand.repository.js';
 import { couponRepository } from '../repositories/coupon.repository.js';
 import { settingsRepository } from '../repositories/settings.repository.js';
-import { bannerRepository } from '../repositories/banner.repository.js';
-import { isAdvertisementCurrentlyActive, normalizeAdvertisement } from '../utils/advertisement.js';
-import type { AdvertisementPopup } from '../types/index.js';
 import {
   HomePageContent,
   HeroHighlight,
@@ -146,16 +143,6 @@ export class ContentService {
 
   async updateBentoFeature(id: string, updates: Partial<BentoFeature>): Promise<BentoFeature | null> {
     return bentoFeatureRepo.update(id, updates);
-  }
-
-  /** Active advertisement pamphlet(s) to pop up as soon as a customer opens the site. */
-  async getActiveAdvertisementPopups(): Promise<AdvertisementPopup[]> {
-    const all = await bannerRepository.findAdvertisements();
-    const now = new Date();
-    return all
-      .filter((b) => isAdvertisementCurrentlyActive(b, now))
-      .map((b) => normalizeAdvertisement(b))
-      .sort((a, b) => (a.order || 0) - (b.order || 0));
   }
 
   // Builder Presets
