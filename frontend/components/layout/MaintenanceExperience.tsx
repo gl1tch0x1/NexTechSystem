@@ -32,6 +32,30 @@ interface MaintenanceExperienceProps {
   previewMode?: boolean;
 }
 
+const DEFAULT_STORE_NAME = 'NexTech Systems';
+const DEFAULT_LOGO_URL = '/images/nextech-logo.webp';
+
+/**
+ * Legacy settings rows (bundled fallback data / older backend builds) still
+ * carry storeName "ComNet International L.L.C.". Always brand the customer
+ * facing maintenance page as NexTech Systems regardless of that stale value.
+ */
+function resolveStoreName(value?: string): string {
+  const name = value?.trim();
+  if (!name || /comnet/i.test(name)) return DEFAULT_STORE_NAME;
+  return name;
+}
+
+function resolveLogoUrl(value?: string): string {
+  const url = value?.trim();
+  if (!url) return DEFAULT_LOGO_URL;
+  if (/^(javascript|vbscript|data):/i.test(url)) return DEFAULT_LOGO_URL;
+  if (/^\/api\/upload\/[a-f0-9]{24}$/i.test(url)) return url;
+  if (/^https:\/\//i.test(url)) return url;
+  if (/^\/(?!\/)[^\s"'<>\\]*$/.test(url)) return url;
+  return DEFAULT_LOGO_URL;
+}
+
 const THEME_CLASSES: Record<
   'cyber-blue' | 'emerald-ops' | 'amber-upgrade',
   {
@@ -149,6 +173,8 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
 
   const whatsappNum = (settings.whatsappNumber || settings.supportPhone || '').replace(/[^0-9]/g, '');
   const supportEmail = settings.inquiryEmail || settings.supportEmail || 'support@nextechsystems.ae';
+  const storeName = resolveStoreName(settings.storeName);
+  const logoUrl = resolveLogoUrl(settings.logoUrl);
 
   return (
     <div
@@ -171,12 +197,25 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
       {/* Top Header */}
       <div className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 shadow-xs flex items-center justify-center">
-            <Cpu className={cn('w-5 h-5', theme.iconColor)} />
+          <div className="w-9 h-9 rounded-xl overflow-hidden bg-white border border-slate-200/80 shadow-sm flex items-center justify-center p-0.5 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoUrl}
+              alt={`${storeName} Logo`}
+              width={36}
+              height={36}
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (target.src !== `${window.location.origin}${DEFAULT_LOGO_URL}`) {
+                  target.src = DEFAULT_LOGO_URL;
+                }
+              }}
+            />
           </div>
           <div>
             <div className="text-sm font-black tracking-tight text-slate-900">
-              {settings.storeName || 'NEXTECH SYSTEMS'}
+              {storeName}
             </div>
             <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
               {settings.siteTagline || 'Enterprise Technology Platform'}
@@ -411,7 +450,7 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
       {/* Footer */}
       {!previewMode && (
         <div className="relative z-10 max-w-5xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-200/80 pt-4">
-          <span>&copy; {new Date().getFullYear()} {settings.storeName || 'NexTech Systems'}. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} {storeName}. All rights reserved.</span>
           <Link
             href="/login"
             className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-medium transition-colors"

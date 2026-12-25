@@ -22,6 +22,20 @@ export class SettingsRepository extends BaseRepository<StoreSettings & { id: str
   async getSettings(): Promise<StoreSettings> {
     const existing = await this.findById('global_settings');
     if (existing) {
+      // Legacy rows (seeded/bundled before the NexTech rebrand) may still carry
+      // storeName "ComNet International L.L.C." and no logoUrl. Correct and
+      // persist the NexTech branding once so every consumer (storefront,
+      // maintenance page, website-settings) sees the right identity even
+      // before an admin re-saves settings. Best-effort: never fail a read.
+      let brandingCorrected = false;
+      if (existing.storeName && /comnet/i.test(existing.storeName)) {
+        existing.storeName = 'NexTech Systems';
+        brandingCorrected = true;
+      }
+      if (!existing.logoUrl || !existing.logoUrl.trim()) {
+        existing.logoUrl = '/images/nextech-logo.webp';
+        brandingCorrected = true;
+      }
       if (existing.isLandingDiscountBannerActive === undefined) {
         existing.isLandingDiscountBannerActive = true;
       }
@@ -48,11 +62,20 @@ export class SettingsRepository extends BaseRepository<StoreSettings & { id: str
       if (!existing.notificationRotationSeconds) {
         existing.notificationRotationSeconds = 5;
       }
+      if (brandingCorrected) {
+        try {
+          await this.update('global_settings', existing as any);
+        } catch {
+          // Read path stays available with the corrected in-memory values;
+          // the next settings save (or deploy) will persist them.
+        }
+      }
       return existing;
     }
     const defaultSettings: StoreSettings & { id: string } = {
       id: 'global_settings',
-      storeName: 'NexTech Systems Enterprise E-Commerce',
+      storeName: 'NexTech Systems',
+      logoUrl: '/images/nextech-logo.webp',
       supportEmail: 'support@nextechsystems.com',
       supportPhone: '+971 4 800 TECH',
       defaultCurrency: 'AED',

@@ -59,6 +59,7 @@ export default function AdminWebsiteSettingsPage() {
 
   // General Brand & SEO
   const [storeName, setStoreName] = useState('NexTech Systems');
+  const [logoUrl, setLogoUrl] = useState('/images/nextech-logo.webp');
   const [siteTagline, setSiteTagline] = useState('Enterprise Technology Platform');
   const [seoTitle, setSeoTitle] = useState('NexTech Systems | Enterprise Computing & Hardware Solutions');
   const [seoDescription, setSeoDescription] = useState(
@@ -120,7 +121,12 @@ export default function AdminWebsiteSettingsPage() {
 
   const applySettings = (s: StoreSettings) => {
     if (!s) return;
-    if (s.storeName) setStoreName(s.storeName);
+    // Older backend/bundled settings still carry the legacy ComNet name.
+    // Never surface or re-save it - the storefront brand is NexTech Systems.
+    if (s.storeName) {
+      setStoreName(/comnet/i.test(s.storeName) ? 'NexTech Systems' : s.storeName);
+    }
+    if (s.logoUrl && s.logoUrl.trim()) setLogoUrl(s.logoUrl.trim());
     if (s.siteTagline !== undefined) setSiteTagline(s.siteTagline);
     if (s.seoTitle !== undefined) setSeoTitle(s.seoTitle);
     if (s.seoDescription !== undefined) setSeoDescription(s.seoDescription);
@@ -191,7 +197,8 @@ export default function AdminWebsiteSettingsPage() {
   }, [token, fetchSettings]);
 
   const buildSettingsPayload = (): Partial<StoreSettings> => ({
-    storeName: storeName.trim(),
+    storeName: !storeName.trim() || /comnet/i.test(storeName) ? 'NexTech Systems' : storeName.trim(),
+    logoUrl: logoUrl.trim() || '/images/nextech-logo.webp',
     siteTagline: siteTagline.trim(),
     seoTitle: seoTitle.trim(),
     seoDescription: seoDescription.trim(),

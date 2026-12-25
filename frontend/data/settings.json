@@ -1,7 +1,7 @@
 [
   {
     "id": "settings_default",
-    "storeName": "ComNet International L.L.C.",
+    "storeName": "NexTech Systems",
     "storeEmail": "jawad@comnet-cni.com",
     "currency": "AED",
     "vatPercentage": 5,
@@ -10,7 +10,7 @@
   },
   {
     "id": "global_settings",
-    "storeName": "ComNet International L.L.C.",
+    "storeName": "NexTech Systems",
     "supportEmail": "jawad@comnet-cni.com",
     "supportPhone": "+971 4 3938050",
     "whatsappNumber": "97143938050",
