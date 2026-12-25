@@ -18,6 +18,8 @@ router.get('/features', contentController.getFeatures);
 router.get('/builder-presets', contentController.getBuilderPresets);
 router.get('/settings', contentController.getStoreSettings);
 router.get('/announcements', contentController.getAnnouncements);
+router.get('/advertisement-popup', contentController.getAdvertisementPopup);
+router.get('/advertisements', contentController.getAdvertisementPopup);
 
 export default router;
 

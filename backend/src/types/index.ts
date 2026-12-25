@@ -616,14 +616,32 @@ export interface Banner {
   title: string;
   subtitle?: string;
   linkUrl: string;
+  // Legacy aliases written by the older /admin/banners form.
+  link?: string;
   buttonText: string;
   imageUrl: string;
+  image?: string;
   badge?: string;
+  badgeText?: string;
+  altText?: string;
   position: 'HERO' | 'PROMO_SECTION' | 'SIDEBAR' | 'POPUP';
   order: number;
   isActive: boolean;
   startDate?: string;
   endDate?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Advertisement pamphlet shown as a popup as soon as a customer opens the
+ * storefront. Stored as a Banner with position === 'POPUP' so existing
+ * banner storage, media upload and backup tooling keep working.
+ */
+export interface AdvertisementPopup extends Banner {
+  position: 'POPUP';
+  imageUrl: string;
+  linkUrl: string;
 }
 
 export interface HeaderNotification {

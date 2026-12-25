@@ -125,7 +125,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           pathname === '/admin/categories' ||
           pathname.startsWith('/admin/categories/') ||
           pathname === '/admin/brands' ||
-          pathname.startsWith('/admin/brands/');
+          pathname.startsWith('/admin/brands/') ||
+          // Product Editors may open the CMS page for the Advertisement tab only
+          // (the page hides every other CMS tab from them; the API enforces it too).
+          pathname === '/admin/cms' ||
+          pathname.startsWith('/admin/cms/');
         if (!allowed) {
           router.replace('/admin/products');
         }
@@ -156,6 +160,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             { href: '/admin/products', label: 'Hardware Products', icon: Package },
             { href: '/admin/categories', label: 'Categories Taxonomy', icon: Layers },
             { href: '/admin/brands', label: 'Brands & Vendors', icon: Award },
+          ],
+        },
+        {
+          title: 'MARKETING & CMS',
+          items: [
+            { href: '/admin/cms', label: 'Advertisement Pamphlet', icon: Megaphone },
           ],
         },
       ]

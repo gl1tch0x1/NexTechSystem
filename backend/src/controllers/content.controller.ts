@@ -132,6 +132,30 @@ export class ContentController {
   }
 
   /**
+   * GET /api/content/advertisement-popup
+   * Returns the active advertisement pamphlet(s) for the storefront popup.
+   */
+  async getAdvertisementPopup(_req: Request, res: Response): Promise<void> {
+    try {
+      const advertisements = await contentService.getActiveAdvertisementPopups();
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      res.json({
+        success: true,
+        data: {
+          advertisement: advertisements[0] || null,
+          advertisements,
+        },
+      });
+    } catch (err: any) {
+      console.error('[ContentController.getAdvertisementPopup] Error:', err);
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_ADVERTISEMENT_ERROR', message: err.message || 'Failed to fetch advertisement popup' },
+      });
+    }
+  }
+
+  /**
    * GET /api/content/announcements
    */
   async getAnnouncements(_req: Request, res: Response): Promise<void> {
