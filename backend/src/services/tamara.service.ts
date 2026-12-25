@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { ENV } from '../config/env.js';
 import { Order } from '../types/index.js';
+import { integrationRepository } from '../repositories/integration.repository.js';
 
 export interface TamaraCheckoutSessionResult {
   checkoutUrl: string;
@@ -34,11 +35,11 @@ export class TamaraService {
   /**
    * Resolves and validates the target API URL against an allowlisted origin
    */
-  private buildEndpointUrl(pathname: string): string {
+  private buildEndpointUrl(pathname: string, baseUrlOverride?: string): string {
     const defaultHost = 'https://api-sandbox.tamara.co';
     let base: URL;
     try {
-      base = new URL(this.baseUrl || defaultHost);
+      base = new URL(baseUrlOverride || this.baseUrl || defaultHost);
       if (!['https:', 'http:'].includes(base.protocol)) {
         base = new URL(defaultHost);
       }
@@ -61,9 +62,11 @@ export class TamaraService {
     returnUrls: { success: string; failure: string; cancel: string; notification: string }
   ): Promise<TamaraCheckoutSessionResult> {
     const clientUrl = ENV.CLIENT_URL.replace(/\/$/, '');
+    const cfg = await integrationRepository.getEffectiveTamaraConfig();
+    const apiToken = cfg.apiToken || this.apiToken;
 
     // Fallback in local development or if merchant token is unconfigured
-    if (!this.apiToken) {
+    if (!apiToken) {
       console.log(
         `[TamaraService: Simulated Sandbox] TAMARA_API_TOKEN not configured. Generating local simulated checkout session for Order #${order.orderNumber}.`
       );
@@ -141,12 +144,12 @@ export class TamaraService {
       },
     };
 
-    const endpoint = this.buildEndpointUrl('/checkout');
+    const endpoint = this.buildEndpointUrl('/checkout', cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiToken}`,
+        Authorization: `Bearer ${apiToken}`,
       },
       body: JSON.stringify(payload),
     });
@@ -171,16 +174,18 @@ export class TamaraService {
    */
   async authoriseOrder(tamaraOrderId: string): Promise<any> {
     const cleanId = sanitizeIdentifier(tamaraOrderId);
-    if (!this.apiToken || cleanId.startsWith('tamara_sim_')) {
+    const cfg = await integrationRepository.getEffectiveTamaraConfig();
+    const apiToken = cfg.apiToken || this.apiToken;
+    if (!apiToken || cleanId.startsWith('tamara_sim_')) {
       return { order_id: cleanId, status: 'AUTHORISED', isSimulated: true };
     }
 
-    const endpoint = this.buildEndpointUrl(`/orders/${cleanId}/authorise`);
+    const endpoint = this.buildEndpointUrl(`/orders/${cleanId}/authorise`, cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiToken}`,
+        Authorization: `Bearer ${apiToken}`,
       },
     });
 
@@ -192,16 +197,18 @@ export class TamaraService {
    */
   async capturePayment(tamaraOrderId: string, amount: number, currency = 'AED'): Promise<any> {
     const cleanId = sanitizeIdentifier(tamaraOrderId);
-    if (!this.apiToken || cleanId.startsWith('tamara_sim_')) {
+    const cfg = await integrationRepository.getEffectiveTamaraConfig();
+    const apiToken = cfg.apiToken || this.apiToken;
+    if (!apiToken || cleanId.startsWith('tamara_sim_')) {
       return { capture_id: `cap_sim_${Date.now()}`, status: 'CAPTURED', isSimulated: true };
     }
 
-    const endpoint = this.buildEndpointUrl('/payments/capture');
+    const endpoint = this.buildEndpointUrl('/payments/capture', cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiToken}`,
+        Authorization: `Bearer ${apiToken}`,
       },
       body: JSON.stringify({
         order_id: cleanId,
@@ -220,16 +227,18 @@ export class TamaraService {
    */
   async refundPayment(tamaraOrderId: string, amount: number, comment?: string): Promise<any> {
     const cleanId = sanitizeIdentifier(tamaraOrderId);
-    if (!this.apiToken || cleanId.startsWith('tamara_sim_')) {
+    const cfg = await integrationRepository.getEffectiveTamaraConfig();
+    const apiToken = cfg.apiToken || this.apiToken;
+    if (!apiToken || cleanId.startsWith('tamara_sim_')) {
       return { refund_id: `ref_sim_${Date.now()}`, status: 'REFUNDED', isSimulated: true };
     }
 
-    const endpoint = this.buildEndpointUrl('/payments/refund');
+    const endpoint = this.buildEndpointUrl('/payments/refund', cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiToken}`,
+        Authorization: `Bearer ${apiToken}`,
       },
       body: JSON.stringify({
         order_id: cleanId,
@@ -247,8 +256,10 @@ export class TamaraService {
   /**
    * Validates webhook notification token if configured
    */
-  verifyNotificationToken(tokenHeader?: string): boolean {
-    if (!this.notificationToken) {
+  async verifyNotificationToken(tokenHeader?: string): Promise<boolean> {
+    const cfg = await integrationRepository.getEffectiveTamaraConfig();
+    const notificationToken = cfg.notificationToken || this.notificationToken;
+    if (!notificationToken) {
       if ((process.env.NODE_ENV === 'test' || process.env.ALLOW_DEV_WEBHOOK_BYPASS === 'true') && process.env.NODE_ENV !== 'production') {
         return true;
       }
@@ -257,10 +268,10 @@ export class TamaraService {
     if (!tokenHeader) return false;
     try {
       const trimmed = tokenHeader.trim();
-      const bearerExpected = `Bearer ${this.notificationToken}`;
+      const bearerExpected = `Bearer ${notificationToken}`;
       const bufA = Buffer.from(trimmed);
       const bufBearer = Buffer.from(bearerExpected);
-      const bufRaw = Buffer.from(this.notificationToken);
+      const bufRaw = Buffer.from(notificationToken);
 
       if (bufA.length === bufBearer.length && crypto.timingSafeEqual(bufA, bufBearer)) {
         return true;

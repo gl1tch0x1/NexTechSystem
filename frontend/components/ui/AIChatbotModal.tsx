@@ -78,7 +78,7 @@ export function AIChatbotModal() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  const handleSendMessage = (textToSend?: string) => {
+  const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend || inputValue).trim();
     if (!text) return;
 
@@ -89,22 +89,42 @@ export function AIChatbotModal() {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    const nextHistory = [...messages.slice(-5), userMessage];
     setMessages(prev => [...prev, userMessage]);
     setInputValue('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const botResponse = generateStoreAIResponse(text, catalogProducts);
-      const newBotMessage: ChatMessage = {
-        id: `bot_${Date.now()}`,
-        sender: 'bot',
-        text: botResponse.text,
-        links: botResponse.links,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setMessages(prev => [...prev, newBotMessage]);
-      setIsTyping(false);
-    }, 380);
+    try {
+      const aiRes = await ApiClient.post<{ reply?: string; fallback?: boolean }>('/chat', {
+        message: text,
+        history: nextHistory.map(m => ({ sender: m.sender, text: m.text })),
+      });
+
+      if (aiRes && aiRes.reply && !aiRes.fallback) {
+        const newBotMessage: ChatMessage = {
+          id: `bot_${Date.now()}`,
+          sender: 'bot',
+          text: aiRes.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages(prev => [...prev, newBotMessage]);
+        setIsTyping(false);
+        return;
+      }
+    } catch {
+      // Seamlessly fall back to local catalog advisor
+    }
+
+    const botResponse = generateStoreAIResponse(text, catalogProducts);
+    const newBotMessage: ChatMessage = {
+      id: `bot_${Date.now()}`,
+      sender: 'bot',
+      text: botResponse.text,
+      links: botResponse.links,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages(prev => [...prev, newBotMessage]);
+    setIsTyping(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

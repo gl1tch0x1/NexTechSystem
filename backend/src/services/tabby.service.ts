@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { ENV } from '../config/env.js';
 import { Order } from '../types/index.js';
+import { integrationRepository } from '../repositories/integration.repository.js';
 
 export interface TabbyCheckoutSessionResult {
   checkoutUrl: string;
@@ -34,11 +35,11 @@ export class TabbyService {
   /**
    * Resolves and validates the target API URL against an allowlisted origin
    */
-  private buildEndpointUrl(pathname: string): string {
+  private buildEndpointUrl(pathname: string, baseUrlOverride?: string): string {
     const defaultHost = 'https://api.tabby.ai';
     let base: URL;
     try {
-      base = new URL(this.baseUrl || defaultHost);
+      base = new URL(baseUrlOverride || this.baseUrl || defaultHost);
       if (!['https:', 'http:'].includes(base.protocol)) {
         base = new URL(defaultHost);
       }
@@ -61,9 +62,12 @@ export class TabbyService {
     returnUrls: { success: string; cancel: string; failure: string }
   ): Promise<TabbyCheckoutSessionResult> {
     const clientUrl = ENV.CLIENT_URL.replace(/\/$/, '');
+    const cfg = await integrationRepository.getEffectiveTabbyConfig();
+    const secretKey = cfg.secretKey || this.secretKey;
+    const merchantCode = cfg.merchantCode || this.merchantCode;
 
     // Fallback in local development or if secret key is unconfigured
-    if (!this.secretKey) {
+    if (!secretKey) {
       console.log(
         `[TabbyService: Simulated Sandbox] TABBY_SECRET_KEY not configured. Generating local simulated checkout session for Order #${order.orderNumber}.`
       );
@@ -110,16 +114,16 @@ export class TabbyService {
         },
       },
       lang: 'en',
-      merchant_code: this.merchantCode,
+      merchant_code: merchantCode,
       merchant_urls: returnUrls,
     };
 
-    const endpoint = this.buildEndpointUrl('/api/v2/checkout');
+    const endpoint = this.buildEndpointUrl('/api/v2/checkout', cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.secretKey}`,
+        Authorization: `Bearer ${secretKey}`,
       },
       body: JSON.stringify(payload),
     });
@@ -152,16 +156,18 @@ export class TabbyService {
    */
   async capturePayment(paymentId: string, amount: number): Promise<any> {
     const cleanId = sanitizeIdentifier(paymentId);
-    if (!this.secretKey || cleanId.startsWith('tabby_sim_')) {
+    const cfg = await integrationRepository.getEffectiveTabbyConfig();
+    const secretKey = cfg.secretKey || this.secretKey;
+    if (!secretKey || cleanId.startsWith('tabby_sim_')) {
       return { id: `cap_sim_${Date.now()}`, amount: amount.toFixed(2), status: 'CLOSED', isSimulated: true };
     }
 
-    const endpoint = this.buildEndpointUrl(`/api/v1/payments/${cleanId}/captures`);
+    const endpoint = this.buildEndpointUrl(`/api/v1/payments/${cleanId}/captures`, cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.secretKey}`,
+        Authorization: `Bearer ${secretKey}`,
       },
       body: JSON.stringify({ amount: amount.toFixed(2) }),
     });
@@ -174,16 +180,18 @@ export class TabbyService {
    */
   async refundPayment(paymentId: string, amount: number, reason?: string): Promise<any> {
     const cleanId = sanitizeIdentifier(paymentId);
-    if (!this.secretKey || cleanId.startsWith('tabby_sim_')) {
+    const cfg = await integrationRepository.getEffectiveTabbyConfig();
+    const secretKey = cfg.secretKey || this.secretKey;
+    if (!secretKey || cleanId.startsWith('tabby_sim_')) {
       return { id: `ref_sim_${Date.now()}`, amount: amount.toFixed(2), status: 'REFUNDED', isSimulated: true };
     }
 
-    const endpoint = this.buildEndpointUrl(`/api/v1/payments/${cleanId}/refunds`);
+    const endpoint = this.buildEndpointUrl(`/api/v1/payments/${cleanId}/refunds`, cfg.apiUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.secretKey}`,
+        Authorization: `Bearer ${secretKey}`,
       },
       body: JSON.stringify({
         amount: amount.toFixed(2),
@@ -197,8 +205,10 @@ export class TabbyService {
   /**
    * Verifies Tabby webhook signature header
    */
-  verifyWebhookSignature(headerSignature?: string, rawPayload?: string): boolean {
-    if (!this.secretKey) {
+  async verifyWebhookSignature(headerSignature?: string, rawPayload?: string): Promise<boolean> {
+    const cfg = await integrationRepository.getEffectiveTabbyConfig();
+    const secretKey = cfg.secretKey || this.secretKey;
+    if (!secretKey) {
       if ((process.env.NODE_ENV === 'test' || process.env.ALLOW_DEV_WEBHOOK_BYPASS === 'true') && process.env.NODE_ENV !== 'production') {
         return true;
       }
@@ -206,7 +216,7 @@ export class TabbyService {
     }
     if (!headerSignature || !rawPayload) return false;
     try {
-      const computed = crypto.createHmac('sha256', this.secretKey).update(rawPayload).digest('hex');
+      const computed = crypto.createHmac('sha256', secretKey).update(rawPayload).digest('hex');
       const sigBuf = Buffer.from(headerSignature.trim());
       const compBuf = Buffer.from(computed.trim());
       if (sigBuf.length !== compBuf.length) return false;

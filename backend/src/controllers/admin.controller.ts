@@ -23,6 +23,8 @@ import { mongoDb } from '../config/mongodb.js';
 import { auditService } from '../services/audit.service.js';
 import { presenceService } from '../services/presence.service.js';
 import { inventoryImportService } from '../services/inventory-import.service.js';
+import { integrationRepository } from '../repositories/integration.repository.js';
+import { integrationCheckService } from '../services/integration-check.service.js';
 import { ENV } from '../config/env.js';
 import { randomUUID as uuidv4 } from 'crypto';
 import { PurchaseOrder, POLineItem, StorefrontSectionConfig, BentoFeature, Address, User, Product, StoreSettings } from '../types/index.js';
@@ -1965,6 +1967,60 @@ export class AdminController {
     const { currentPath, device } = req.body || {};
     const session = presenceService.recordHeartbeat(req.user, currentPath, device);
     res.json({ success: true, data: session });
+  }
+
+  // 19. API Keys & Third-Party Integrations (Tabby, Tamara, AI Chatbot)
+  async getIntegrations(_req: AuthenticatedRequest, res: Response): Promise<void> {
+    const config = await integrationRepository.getMaskedConfig();
+    res.json({ success: true, data: config });
+  }
+
+  async updateIntegrations(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const updated = await integrationRepository.updateConfig(req.body || {});
+    await auditService.log({
+      action: 'UPDATE',
+      resource: 'API_INTEGRATIONS',
+      userId: req.user?.id || 'admin',
+      userEmail: req.user?.email || ENV.ADMIN_DEFAULT_EMAIL || 'admin',
+      userRole: 'ADMIN',
+      details: {
+        updatedSections: Object.keys(req.body || {}),
+      },
+    });
+    res.json({ success: true, data: updated, message: 'API integration settings saved securely.' });
+  }
+
+  async checkIntegrationSetup(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const { provider, overrides } = req.body || {};
+    if (provider === 'tabby') {
+      const result = await integrationCheckService.checkTabby(overrides);
+      res.json({ success: true, data: result });
+      return;
+    }
+    if (provider === 'tamara') {
+      const result = await integrationCheckService.checkTamara(overrides);
+      res.json({ success: true, data: result });
+      return;
+    }
+    if (provider === 'chatbot') {
+      const result = await integrationCheckService.checkChatbot(overrides);
+      res.json({ success: true, data: result });
+      return;
+    }
+    if (provider === 'all') {
+      const [tabby, tamara, chatbot] = await Promise.all([
+        integrationCheckService.checkTabby(),
+        integrationCheckService.checkTamara(),
+        integrationCheckService.checkChatbot(),
+      ]);
+      res.json({ success: true, data: { tabby, tamara, chatbot } });
+      return;
+    }
+
+    res.status(400).json({
+      success: false,
+      error: { message: 'Provider must be "tabby", "tamara", "chatbot", or "all".' },
+    });
   }
 }
 

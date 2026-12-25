@@ -132,4 +132,9 @@ router.delete('/admins/:id', requireRole('ADMIN'), (req, res, next) => adminCont
 router.get('/presence', requireRole('ADMIN', 'PRODUCT_EDITOR'), (req, res, next) => adminController.getOnlineStaff(req, res).catch(next));
 router.post('/presence/heartbeat', (req, res, next) => adminController.recordHeartbeat(req, res).catch(next));
 
+// 19. API Keys & Third-Party Integrations (Strictly ADMIN only)
+router.get('/integrations', requireRole('ADMIN'), (req, res, next) => adminController.getIntegrations(req, res).catch(next));
+router.put('/integrations', requireRole('ADMIN'), (req, res, next) => adminController.updateIntegrations(req, res).catch(next));
+router.post('/integrations/check', requireRole('ADMIN'), (req, res, next) => adminController.checkIntegrationSetup(req, res).catch(next));
+
 export default router;

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { orderService } from '../services/order.service.js';
 import { tamaraService } from '../services/tamara.service.js';
 import { tabbyService } from '../services/tabby.service.js';
+import { integrationRepository } from '../repositories/integration.repository.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { ENV } from '../config/env.js';
 
@@ -58,10 +59,13 @@ export class PaymentController {
       res.status(409).json({ success: false, error: { code: 'INVALID_PAYMENT_STATE', message: 'This order is not eligible for a new session with that payment provider.' } });
       return;
     }
-    if ((process.env.NODE_ENV === 'production' || ENV.NODE_ENV === 'production') &&
-        ((provider === 'TAMARA' && !ENV.TAMARA_API_TOKEN) || (provider === 'TABBY' && !ENV.TABBY_SECRET_KEY))) {
-      res.status(503).json({ success: false, error: { code: 'GATEWAY_UNAVAILABLE', message: 'This payment provider is not configured. Please choose another payment method.' } });
-      return;
+    if (process.env.NODE_ENV === 'production' || ENV.NODE_ENV === 'production') {
+      const hasTamara = provider === 'TAMARA' ? Boolean((await integrationRepository.getEffectiveTamaraConfig()).apiToken) : true;
+      const hasTabby = provider === 'TABBY' ? Boolean((await integrationRepository.getEffectiveTabbyConfig()).secretKey) : true;
+      if (!hasTamara || !hasTabby) {
+        res.status(503).json({ success: false, error: { code: 'GATEWAY_UNAVAILABLE', message: 'This payment provider is not configured. Please choose another payment method.' } });
+        return;
+      }
     }
 
     const clientUrl = ENV.CLIENT_URL.replace(/\/$/, '');
@@ -150,7 +154,7 @@ export class PaymentController {
    */
   async handleTamaraWebhook(req: Request, res: Response): Promise<void> {
     const authHeader = req.headers.authorization;
-    if (!tamaraService.verifyNotificationToken(authHeader)) {
+    if (!(await tamaraService.verifyNotificationToken(authHeader))) {
       res.status(401).json({ error: 'Unauthorized webhook request' });
       return;
     }
@@ -258,7 +262,7 @@ export class PaymentController {
     const signature = req.headers['x-tabby-signature'] as string;
     const rawBody = JSON.stringify(req.body);
 
-    if (!tabbyService.verifyWebhookSignature(signature, rawBody)) {
+    if (!(await tabbyService.verifyWebhookSignature(signature, rawBody))) {
       res.status(401).json({ error: 'Invalid webhook signature' });
       return;
     }

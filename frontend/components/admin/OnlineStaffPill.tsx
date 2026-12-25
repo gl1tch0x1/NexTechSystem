@@ -145,6 +145,7 @@ export function OnlineStaffPill() {
     if (path.includes('/admin/resellers')) return 'B2B Resellers';
     if (path.includes('/admin/quotes')) return 'B2B Quotes';
     if (path.includes('/admin/purchase-orders')) return 'Procurement POs';
+    if (path.includes('/admin/integrations')) return 'API Integrations';
     return path;
   };
 
