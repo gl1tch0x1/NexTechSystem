@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Cpu,
+  Gpu,
+  MemoryStick,
+  Server,
+  HardDrive,
+  Router,
   ShieldCheck,
   Truck,
-  Sparkles,
   Clock,
   Mail,
   MessageCircle,
@@ -15,6 +20,9 @@ import {
   ArrowRight,
   Lock,
   Activity,
+  Radar,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSettings } from '@/types';
@@ -27,44 +35,66 @@ interface MaintenanceExperienceProps {
 const THEME_CLASSES: Record<
   'cyber-blue' | 'emerald-ops' | 'amber-upgrade',
   {
-    glow: string;
-    badge: string;
+    orbA: string;
+    orbB: string;
+    pill: string;
     dot: string;
+    headlineAccent: string;
     bar: string;
     button: string;
-    accentText: string;
+    iconColor: string;
+    ringBorder: string;
   }
 > = {
   'cyber-blue': {
-    glow: 'from-blue-600/20 via-cyan-500/10 to-transparent',
-    badge: 'bg-blue-500/10 text-cyan-300 border-cyan-400/30',
-    dot: 'bg-cyan-400',
+    orbA: 'bg-blue-500/12',
+    orbB: 'bg-cyan-400/12',
+    pill: 'border-blue-200 bg-blue-50 text-blue-700',
+    dot: 'bg-blue-600',
+    headlineAccent: 'from-blue-600 via-cyan-500 to-blue-600',
     bar: 'from-blue-600 via-cyan-400 to-blue-500',
-    button: 'bg-blue-600 hover:bg-blue-500 shadow-blue-600/30',
-    accentText: 'text-cyan-400',
+    button: 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/25',
+    iconColor: 'text-blue-600',
+    ringBorder: 'border-cyan-500/35',
   },
   'emerald-ops': {
-    glow: 'from-emerald-600/20 via-teal-500/10 to-transparent',
-    badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/30',
-    dot: 'bg-emerald-400',
+    orbA: 'bg-emerald-500/12',
+    orbB: 'bg-teal-400/12',
+    pill: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    dot: 'bg-emerald-600',
+    headlineAccent: 'from-emerald-600 via-teal-500 to-emerald-600',
     bar: 'from-emerald-600 via-teal-400 to-emerald-500',
-    button: 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30',
-    accentText: 'text-emerald-400',
+    button: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25',
+    iconColor: 'text-emerald-600',
+    ringBorder: 'border-emerald-500/35',
   },
   'amber-upgrade': {
-    glow: 'from-amber-500/20 via-orange-500/10 to-transparent',
-    badge: 'bg-amber-500/10 text-amber-300 border-amber-400/30',
-    dot: 'bg-amber-400',
+    orbA: 'bg-amber-500/12',
+    orbB: 'bg-orange-400/12',
+    pill: 'border-amber-200 bg-amber-50 text-amber-700',
+    dot: 'bg-amber-500',
+    headlineAccent: 'from-amber-600 via-orange-500 to-amber-600',
     bar: 'from-amber-500 via-orange-400 to-amber-500',
-    button: 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/30',
-    accentText: 'text-amber-400',
+    button: 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/25',
+    iconColor: 'text-amber-600',
+    ringBorder: 'border-amber-500/35',
   },
 };
+
+const ORBIT_CHIPS = [
+  { icon: Cpu, label: 'CPUs', className: 'left-[3%] top-[12%]', delay: '0s', deg: '-7deg' },
+  { icon: Gpu, label: 'GPUs', className: 'right-[4%] top-[10%]', delay: '0.8s', deg: '6deg' },
+  { icon: MemoryStick, label: 'DDR5 RAM', className: 'left-[6%] bottom-[18%]', delay: '1.5s', deg: '5deg' },
+  { icon: Server, label: 'Servers', className: 'right-[6%] bottom-[20%]', delay: '0.4s', deg: '-5deg' },
+  { icon: HardDrive, label: 'NVMe SSD', className: 'left-[13%] top-[42%] hidden xl:flex', delay: '2.1s', deg: '3deg' },
+  { icon: Router, label: '10GbE', className: 'right-[12%] top-[44%] hidden xl:flex', delay: '1.2s', deg: '-3deg' },
+];
 
 export function MaintenanceExperience({ settings, previewMode = false }: MaintenanceExperienceProps) {
   const cfg = settings.maintenanceMode;
   const theme = THEME_CLASSES[cfg?.accentTheme || 'cyber-blue'];
   const progress = Math.max(5, Math.min(100, Number(cfg?.progressPercent ?? 78)));
+  const rot = (deg: string): CSSProperties => ({ '--nf-rot': deg } as CSSProperties);
 
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -123,34 +153,32 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
   return (
     <div
       className={cn(
-        'relative overflow-hidden bg-[#060A13] text-white flex flex-col justify-between',
-        previewMode ? 'rounded-2xl border border-slate-800 p-6 sm:p-8' : 'min-h-screen px-4 sm:px-6 lg:px-8 py-10'
+        'relative overflow-hidden bg-white text-slate-900 flex flex-col justify-between',
+        previewMode ? 'rounded-2xl border border-slate-200 p-6 sm:p-8' : 'min-h-screen px-4 sm:px-6 lg:px-8 py-8 sm:py-10'
       )}
     >
-      {/* Precision Hardware Grid Overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
+      {/* Blueprint grid + drifting white-mode ambient glows (matching 404 aesthetic) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="nf-grid-bg absolute inset-0 opacity-80" />
+        <div className={cn('nf-drift absolute -top-28 left-[8%] h-80 w-80 rounded-full blur-3xl', theme.orbA)} />
+        <div
+          className={cn('nf-drift absolute top-56 right-[5%] h-96 w-96 rounded-full blur-3xl', theme.orbB)}
+          style={{ animationDelay: '-6s' }}
+        />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
+      </div>
 
-      {/* Ambient Glow */}
-      <motion.div
-        animate={{ opacity: [0.55, 0.85, 0.55], scale: [1, 1.05, 1] }}
-        transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
-        className={cn(
-          'absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[420px] rounded-full bg-radial pointer-events-none blur-3xl bg-gradient-to-b',
-          theme.glow
-        )}
-      />
-
-      {/* Top Brand Header */}
-      <div className="relative z-10 max-w-4xl w-full mx-auto flex items-center justify-between gap-4">
+      {/* Top Header */}
+      <div className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-            <Cpu className={cn('w-5 h-5', theme.accentText)} />
+          <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/90 shadow-xs flex items-center justify-center">
+            <Cpu className={cn('w-5 h-5', theme.iconColor)} />
           </div>
           <div>
-            <div className="text-sm font-black tracking-tight text-white">
+            <div className="text-sm font-black tracking-tight text-slate-900">
               {settings.storeName || 'NEXTECH SYSTEMS'}
             </div>
-            <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+            <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
               {settings.siteTagline || 'Enterprise Technology Platform'}
             </div>
           </div>
@@ -158,54 +186,115 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
 
         <span
           className={cn(
-            'inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-bold border backdrop-blur-md',
-            theme.badge
+            'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-mono font-bold border shadow-2xs',
+            theme.pill
           )}
         >
           <span className={cn('w-2 h-2 rounded-full animate-pulse', theme.dot)} />
-          <span>SYSTEM UPGRADE IN PROGRESS</span>
+          <span>MAINTENANCE · UPGRADING</span>
         </span>
       </div>
 
-      {/* Main Center Stage */}
-      <div className="relative z-10 max-w-3xl w-full mx-auto my-8 sm:my-12 text-center space-y-6">
+      {/* Main Hero Stage */}
+      <div className="relative z-10 max-w-5xl w-full mx-auto my-8 sm:my-10 text-center">
+        {/* Radar pulse rings */}
+        {!previewMode && (
+          <div aria-hidden="true" className="absolute left-1/2 top-8 -translate-x-1/2 pointer-events-none">
+            <div className={cn('nf-radar absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border-2', theme.ringBorder)} />
+            <div
+              className="nf-radar absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-blue-500/25"
+              style={{ animationDelay: '1.2s' }}
+            />
+            <div className="nf-spin-slow absolute left-1/2 top-1/2 h-[22rem] w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-blue-500/15 sm:h-[27rem] sm:w-[27rem]" />
+          </div>
+        )}
+
+        {/* Floating Hardware Chips */}
+        {!previewMode &&
+          ORBIT_CHIPS.map(({ icon: Icon, label, className, delay, deg }) => (
+            <div
+              key={label}
+              aria-hidden="true"
+              className={cn(
+                'absolute z-10 hidden md:flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-3 py-2 shadow-lg shadow-slate-900/5 backdrop-blur-md nf-float',
+                className
+              )}
+              style={{ ...rot(deg), animationDelay: delay }}
+            >
+              <Icon className={cn('w-4 h-4', theme.iconColor)} />
+              <span className="text-[11px] font-mono font-bold tracking-wide text-slate-600">{label}</span>
+            </div>
+          ))}
+
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="space-y-3"
+          transition={{ duration: 0.35 }}
+          className="relative z-10 max-w-2xl mx-auto space-y-4"
         >
-          <h1 className="font-heading text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
-            {cfg?.headline || 'Upgrading Our Compute Infrastructure.'}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-600">
+            <Wrench className={cn('w-3.5 h-3.5', theme.iconColor)} />
+            <span>SCHEDULED INFRASTRUCTURE DEPLOYMENT</span>
+          </div>
+
+          <h1 className="font-heading text-3xl sm:text-5xl font-black tracking-tight leading-[1.08] text-slate-900">
+            {cfg?.headline || (
+              <>
+                Upgrading Our{' '}
+                <span className={cn('bg-gradient-to-r bg-clip-text text-transparent', theme.headlineAccent)}>
+                  Compute Infrastructure
+                </span>
+                .
+              </>
+            )}
           </h1>
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
             {cfg?.subtitle ||
               'We are deploying faster catalog search, real-time UAE warehouse stock telemetry, and new enterprise hardware drops. We will be back online shortly.'}
           </p>
         </motion.div>
 
-        {/* Live Progress Tracker */}
-        <div className="max-w-xl mx-auto bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 backdrop-blur-xl text-left space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono font-semibold text-slate-300 flex items-center gap-1.5">
-              <Activity className={cn('w-3.5 h-3.5', theme.accentText)} />
-              <span>{cfg?.activeMilestone || 'Synchronizing live SKU inventory & pricing matrix...'}</span>
-            </span>
-            <span className={cn('font-mono font-black', theme.accentText)}>{progress}%</span>
-          </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-900 overflow-hidden border border-white/10">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.8, ease: 'easeOut' }}
-              className={cn('h-full rounded-full bg-gradient-to-r', theme.bar)}
-            />
+        {/* Diagnostics Terminal + Live Progress Card (matching 404 page terminal card) */}
+        <div className="relative z-10 mx-auto mt-8 max-w-xl text-left">
+          <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-950 shadow-2xl shadow-blue-600/10">
+            <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
+              <span className="ml-2 font-mono text-[11px] text-slate-400">nextech — live deployment</span>
+              <span className="ml-auto font-mono text-[11px] font-bold text-cyan-400 flex items-center gap-1.5">
+                <Radar className="w-3.5 h-3.5" />
+                {progress}%
+              </span>
+            </div>
+            <div className="relative px-4 py-4 font-mono text-[12px] sm:text-[13px] leading-relaxed space-y-2.5">
+              <div className="nf-scanline pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-cyan-400/10 to-transparent" />
+              <p className="text-slate-300">
+                <span className="text-cyan-400">$</span> deploy --cluster uae-storefront --zero-loss
+              </p>
+              <p className="text-emerald-400 flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {cfg?.activeMilestone || 'Synchronizing live SKU inventory & pricing matrix...'}{' '}
+                  <span className="nf-blink text-cyan-300">▌</span>
+                </span>
+              </p>
+              <div className="h-2 w-full rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                  className={cn('h-full rounded-full bg-gradient-to-r', theme.bar)}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Live Countdown */}
+        {/* Live Countdown (White Mode Cards) */}
         {cfg?.showCountdown !== false && countdown && !countdown.completed && (
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
+          <div className="relative z-10 flex items-center justify-center gap-3 sm:gap-4 mt-7">
             {[
               { label: 'Days', value: countdown.days },
               { label: 'Hours', value: countdown.hours },
@@ -214,12 +303,12 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
             ].map(unit => (
               <div
                 key={unit.label}
-                className="w-16 sm:w-20 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md"
+                className="w-16 sm:w-20 py-3 rounded-2xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/5"
               >
-                <div className="text-xl sm:text-2xl font-black font-mono text-white">
+                <div className="text-xl sm:text-2xl font-black font-mono text-slate-900">
                   {String(unit.value).padStart(2, '0')}
                 </div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 mt-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mt-0.5">
                   {unit.label}
                 </div>
               </div>
@@ -227,50 +316,51 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
           </div>
         )}
 
-        {/* VIP Launch Notification Form */}
+        {/* VIP Launch Notification Bar (matching 404 search bar style) */}
         {cfg?.showNotifyForm !== false && (
-          <div className="max-w-lg mx-auto">
+          <div className="relative z-10 max-w-xl mx-auto mt-7">
             {subscribedMsg ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2"
+                className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{subscribedMsg}</span>
               </motion.div>
             ) : (
-              <form onSubmit={handleNotifySubmit} className="flex flex-col sm:flex-row gap-2.5">
-                <div className="relative flex-1">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="Enter your email for instant relaunch alert..."
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
-                  />
-                </div>
+              <form
+                onSubmit={handleNotifySubmit}
+                className="group flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/5 transition-all focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/15"
+              >
+                <Mail className="ml-2.5 w-4 h-4 shrink-0 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="Enter your email for instant relaunch notification..."
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
                 <button
                   type="submit"
                   disabled={submitting}
                   className={cn(
-                    'px-5 py-3 rounded-xl text-white text-xs font-bold shadow-lg flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shrink-0',
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-md transition-all active:scale-[0.97] disabled:opacity-50 cursor-pointer',
                     theme.button
                   )}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{submitting ? 'Saving...' : 'Notify Me When Live'}</span>
+                  <span>{submitting ? 'Saving...' : 'Notify Me'}</span>
                 </button>
               </form>
             )}
-            {errorMsg && <p className="text-[11px] text-rose-400 mt-1.5">{errorMsg}</p>}
+            {errorMsg && <p className="text-[11px] text-rose-600 mt-1.5 font-medium">{errorMsg}</p>}
           </div>
         )}
 
         {/* Urgent Concierge Lifeline */}
         {cfg?.showWhatsAppConcierge !== false && (
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 mt-6">
             {whatsappNum && (
               <a
                 href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent(
@@ -278,7 +368,7 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold flex items-center gap-2 shadow-md transition-all"
+                className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-emerald-500/20 transition-all"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>WhatsApp Procurement Desk</span>
@@ -287,16 +377,16 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
             )}
             <a
               href={`mailto:${supportEmail}?subject=${encodeURIComponent('Urgent Hardware Inquiry')}`}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold flex items-center gap-2 transition-all"
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 shadow-xs transition-all"
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-4 h-4 text-slate-500" />
               <span>Email Sales Support</span>
             </a>
           </div>
         )}
 
-        {/* Brand Trust Highlights to retain customer confidence */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-left">
+        {/* Brand Trust Cards (White Mode) */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-8 text-left max-w-3xl mx-auto">
           {[
             { icon: ShieldCheck, title: 'Official Warranty', desc: 'Factory-sealed GCC enterprise hardware' },
             { icon: Truck, title: 'Express UAE Dispatch', desc: 'Insured same-day courier across Emirates' },
@@ -304,12 +394,14 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
           ].map(card => (
             <div
               key={card.title}
-              className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5"
+              className="p-4 rounded-2xl bg-white/90 border border-slate-200/90 shadow-md shadow-slate-900/5 flex items-start gap-3"
             >
-              <card.icon className={cn('w-4 h-4 shrink-0 mt-0.5', theme.accentText)} />
+              <div className="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0">
+                <card.icon className={cn('w-4 h-4', theme.iconColor)} />
+              </div>
               <div>
-                <div className="text-xs font-bold text-white">{card.title}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">{card.desc}</div>
+                <div className="text-xs font-bold text-slate-900">{card.title}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">{card.desc}</div>
               </div>
             </div>
           ))}
@@ -318,11 +410,11 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
 
       {/* Footer */}
       {!previewMode && (
-        <div className="relative z-10 max-w-4xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-white/10 pt-4">
+        <div className="relative z-10 max-w-5xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-200/80 pt-4">
           <span>&copy; {new Date().getFullYear()} {settings.storeName || 'NexTech Systems'}. All rights reserved.</span>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-medium transition-colors"
           >
             <Lock className="w-3 h-3" />
             <span>Administrator Sign-In</span>
