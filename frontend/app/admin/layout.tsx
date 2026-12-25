@@ -41,7 +41,8 @@ import {
   Settings,
   ShieldCheck,
   Camera,
-  Upload
+  Upload,
+  Globe
 } from 'lucide-react';
 
 /**
@@ -199,6 +200,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             { href: '/admin/admins', label: 'Admin Team & Roles', icon: ShieldCheck },
             { href: '/admin/editors', label: 'Product Editors & Staff', icon: Users },
             { href: '/admin/integrations', label: 'API Keys & Integrations', icon: KeyRound },
+            { href: '/admin/website-settings', label: 'Website Settings', icon: Globe },
             { href: '/admin/settings', label: 'E-Bill Stamp & Store Settings', icon: Settings },
           ],
         },

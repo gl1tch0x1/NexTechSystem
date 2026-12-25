@@ -726,6 +726,30 @@ export interface StoreSettings {
     instagram?: string;
     linkedin?: string;
   };
+  // Website Identity, SEO & Operational Settings
+  siteTagline?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  maintenanceMode?: {
+    enabled: boolean;
+    headline?: string;
+    subtitle?: string;
+    estimatedReturnAt?: string;
+    progressPercent?: number;
+    activeMilestone?: string;
+    showCountdown?: boolean;
+    showNotifyForm?: boolean;
+    showWhatsAppConcierge?: boolean;
+    allowAdminBypass?: boolean;
+    accentTheme?: 'cyber-blue' | 'emerald-ops' | 'amber-upgrade';
+  };
+  checkoutSettings?: {
+    enableGuestCheckout?: boolean;
+    enableB2BQuotes?: boolean;
+    enableWishlist?: boolean;
+    enableReviews?: boolean;
+    minOrderAmount?: number;
+  };
   // Official Tax Invoice / E-Bill Digital Stamp & Signature
   invoiceStampUrl?: string;
   invoiceSignatureUrl?: string;
