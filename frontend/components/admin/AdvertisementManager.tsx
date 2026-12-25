@@ -69,6 +69,10 @@ export function AdvertisementManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // True when the deployed backend (api.nextechsystem.com) predates the
+  // advertisement routes — i.e. the API returned its generic
+  // "API route not found" 404 (see backend/src/app.ts catch-all).
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showStatus = (type: 'success' | 'error', text: string) => setStatus({ type, text });
@@ -84,7 +88,17 @@ export function AdvertisementManager() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message || json?.message || 'Failed to load advertisements');
+      if (!res.ok) {
+        const message = json?.error?.message || json?.message || 'Failed to load advertisements';
+        if (res.status === 404 || message.includes('API route not found')) {
+          setBackendUnavailable(true);
+          throw new Error(
+            'The backend API server (api.nextechsystem.com) is still running an older build that does not include the advertisement routes. Redeploy the backend from the latest GitHub commit (see backend-cpanel-update-20261225-advertisement.zip in the repo root), restart the Node app in cPanel, then refresh this page.',
+          );
+        }
+        throw new Error(message);
+      }
+      setBackendUnavailable(false);
       setAdvertisements(Array.isArray(json.data) ? json.data : []);
     } catch (err: any) {
       showStatus('error', err.message || 'Error loading advertisements');
@@ -282,7 +296,9 @@ export function AdvertisementManager() {
           </div>
           <button
             onClick={openCreate}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+            disabled={backendUnavailable}
+            title={backendUnavailable ? 'Backend API must be redeployed before advertisements can be added' : undefined}
+            className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             <span>Add Advertisement Image</span>
@@ -292,6 +308,20 @@ export function AdvertisementManager() {
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading advertisements…
+          </div>
+        ) : backendUnavailable ? (
+          <div className="py-8 px-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/80 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+            <strong>Backend not deployed yet.</strong> The frontend (Vercel) is up to date, but the backend API
+            server at <span className="font-mono">api.nextechsystem.com</span> is still running an older build
+            without the advertisement routes, so pamphlets cannot be saved or shown yet. In cPanel, extract
+            <span className="font-mono"> backend-cpanel-update-20261225-advertisement.zip</span> (repo root on GitHub)
+            over the backend app folder, then restart the Node.js app — no <span className="font-mono">npm install</span> needed
+            (no new dependencies). Refresh this page afterwards.
+            <div className="mt-3">
+              <button type="button" onClick={fetchAdvertisements} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">
+                Retry
+              </button>
+            </div>
           </div>
         ) : advertisements.length === 0 ? (
           <div className="py-10 text-center text-xs text-slate-500">
