@@ -171,8 +171,15 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
     }
   };
 
-  const whatsappNum = (settings.whatsappNumber || settings.supportPhone || '').replace(/[^0-9]/g, '');
-  const supportEmail = settings.inquiryEmail || settings.supportEmail || 'support@nextechsystems.ae';
+  const whatsappNum = String(settings.whatsappNumber || settings.supportPhone || '').replace(/[^0-9]/g, '');
+  const rawSupportEmail = String(settings.inquiryEmail || settings.supportEmail || 'support@nextechsystems.ae').trim();
+  const supportEmail = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(rawSupportEmail)
+    ? rawSupportEmail
+    : 'support@nextechsystems.ae';
+  const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent('Urgent Hardware Inquiry')}`;
+  const whatsappHref = whatsappNum
+    ? `https://wa.me/${whatsappNum}?text=${encodeURIComponent('Hello NexTech Systems Team, I need urgent hardware procurement assistance during maintenance.')}`
+    : '';
   const storeName = resolveStoreName(settings.storeName);
   const logoUrl = resolveLogoUrl(settings.logoUrl);
 
@@ -400,11 +407,9 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
         {/* Urgent Concierge Lifeline */}
         {cfg?.showWhatsAppConcierge !== false && (
           <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 mt-6">
-            {whatsappNum && (
+            {whatsappHref && (
               <a
-                href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent(
-                  'Hello NexTech Systems Team, I need urgent hardware procurement assistance during maintenance.'
-                )}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-emerald-500/20 transition-all"
@@ -415,7 +420,7 @@ export function MaintenanceExperience({ settings, previewMode = false }: Mainten
               </a>
             )}
             <a
-              href={`mailto:${supportEmail}?subject=${encodeURIComponent('Urgent Hardware Inquiry')}`}
+              href={mailtoHref}
               className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 shadow-xs transition-all"
             >
               <Mail className="w-4 h-4 text-slate-500" />
