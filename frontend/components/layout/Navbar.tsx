@@ -321,7 +321,7 @@ export function Navbar() {
     }
     timeoutRef.current = setTimeout(() => {
       setActiveCategory(null);
-    }, 130);
+    }, 260);
   };
 
   const handleSubmenuMouseEnter = () => {
@@ -852,6 +852,7 @@ export function Navbar() {
       {/* 3. SUB-NAVIGATION CATEGORIES BAR WITH FRAMER MOTION INTERACTION */}
       <nav
         className="relative border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/50 hidden md:block"
+        onMouseEnter={handleSubmenuMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -941,7 +942,7 @@ export function Navbar() {
               exit="exit"
               onMouseEnter={handleSubmenuMouseEnter}
               onMouseLeave={handleMouseLeave}
-              className="absolute top-full left-0 right-0 z-50 pt-1 pointer-events-auto origin-top before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-['']"
+              className="absolute top-full left-0 right-0 z-50 pt-1 pointer-events-auto origin-top before:absolute before:-top-4 before:left-0 before:right-0 before:h-4 before:content-['']"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="bg-white/98 dark:bg-[#0B101D]/98 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-2xl shadow-slate-900/10 dark:shadow-black/60 p-6 overflow-hidden">
