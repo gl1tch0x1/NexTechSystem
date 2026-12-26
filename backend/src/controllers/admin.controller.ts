@@ -26,6 +26,10 @@ import { inventoryImportService } from '../services/inventory-import.service.js'
 import { integrationRepository } from '../repositories/integration.repository.js';
 import { integrationCheckService } from '../services/integration-check.service.js';
 import { ENV } from '../config/env.js';
+import {
+  normalizeAdvertisement,
+  validateAdvertisementPayload,
+} from '../utils/advertisement.js';
 import { randomUUID as uuidv4 } from 'crypto';
 import { PurchaseOrder, POLineItem, StorefrontSectionConfig, BentoFeature, Address, User, Product, StoreSettings } from '../types/index.js';
 import { hashPassword, verifyPassword, sanitizeUser } from './auth.controller.js';
@@ -1578,6 +1582,93 @@ export class AdminController {
       details: { featureId: id },
     });
     res.json({ success: true, message: 'Feature deleted successfully.' });
+  }
+
+  // ==========================================
+  // 14b. ADVERTISEMENT PAMPHLET POPUP (ADMIN & PRODUCT_EDITOR only, enforced in routes)
+  // ==========================================
+  async getAdvertisements(_req: AuthenticatedRequest, res: Response): Promise<void> {
+    const advertisements = await bannerRepository.findAdvertisements();
+    res.json({ success: true, data: advertisements.map((b) => normalizeAdvertisement(b)) });
+  }
+
+  async createAdvertisement(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const { data, error } = validateAdvertisementPayload(req.body || {});
+    if (error || !data) {
+      res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: error || 'Invalid advertisement data.' } });
+      return;
+    }
+    const now = new Date().toISOString();
+    const created = await bannerRepository.create({
+      ...(data as any),
+      id: `advertisement_${uuidv4()}`,
+      position: 'POPUP',
+      createdAt: now,
+      updatedAt: now,
+    });
+    await auditService.log({
+      action: 'CREATE',
+      resource: 'ADVERTISEMENT_POPUP',
+      resourceId: created.id,
+      userId: req.user?.id || 'admin',
+      userEmail: req.user?.email || ENV.ADMIN_DEFAULT_EMAIL,
+      userRole: req.user?.role || 'ADMIN',
+      details: { title: created.title, isActive: created.isActive },
+    });
+    res.status(201).json({ success: true, data: normalizeAdvertisement(created) });
+  }
+
+  async updateAdvertisement(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const id = req.params.id as string;
+    const existing = await bannerRepository.findById(id);
+    if (!existing || (existing as any).position !== 'POPUP') {
+      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Advertisement not found.' } });
+      return;
+    }
+    const { data, error } = validateAdvertisementPayload(req.body || {}, { partial: true });
+    if (error || !data) {
+      res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: error || 'Invalid advertisement data.' } });
+      return;
+    }
+    const updated = await bannerRepository.update(id, {
+      ...data,
+      position: 'POPUP',
+      updatedAt: new Date().toISOString(),
+    } as any);
+    if (!updated) {
+      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Advertisement not found.' } });
+      return;
+    }
+    await auditService.log({
+      action: 'UPDATE',
+      resource: 'ADVERTISEMENT_POPUP',
+      resourceId: id,
+      userId: req.user?.id || 'admin',
+      userEmail: req.user?.email || ENV.ADMIN_DEFAULT_EMAIL,
+      userRole: req.user?.role || 'ADMIN',
+      details: { title: updated.title, isActive: updated.isActive },
+    });
+    res.json({ success: true, data: normalizeAdvertisement(updated) });
+  }
+
+  async deleteAdvertisement(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const id = req.params.id as string;
+    const existing = await bannerRepository.findById(id);
+    if (!existing || (existing as any).position !== 'POPUP') {
+      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Advertisement not found.' } });
+      return;
+    }
+    await bannerRepository.delete(id);
+    await auditService.log({
+      action: 'DELETE',
+      resource: 'ADVERTISEMENT_POPUP',
+      resourceId: id,
+      userId: req.user?.id || 'admin',
+      userEmail: req.user?.email || ENV.ADMIN_DEFAULT_EMAIL,
+      userRole: req.user?.role || 'ADMIN',
+      details: { title: (existing as any).title },
+    });
+    res.json({ success: true, message: 'Advertisement deleted successfully.' });
   }
 
   // ==========================================

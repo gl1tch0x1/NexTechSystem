@@ -150,6 +150,10 @@ const DECLARED_ROUTES: readonly { readonly method: string; readonly path: string
   { method: 'POST', path: '/api/admin/cms/features' },
   { method: 'PUT', path: '/api/admin/cms/features/:id' },
   { method: 'DELETE', path: '/api/admin/cms/features/:id' },
+  { method: 'GET', path: '/api/admin/cms/advertisements' },
+  { method: 'POST', path: '/api/admin/cms/advertisements' },
+  { method: 'PUT', path: '/api/admin/cms/advertisements/:id' },
+  { method: 'DELETE', path: '/api/admin/cms/advertisements/:id' },
 
   // Admin Database
   { method: 'GET', path: '/api/admin/database/status' },
@@ -196,6 +200,8 @@ const DECLARED_ROUTES: readonly { readonly method: string; readonly path: string
   { method: 'GET', path: '/api/content/features' },
   { method: 'GET', path: '/api/content/builder-presets' },
   { method: 'GET', path: '/api/content/settings' },
+  { method: 'GET', path: '/api/content/advertisement-popup' },
+  { method: 'GET', path: '/api/content/advertisements' },
 
   // Security
   { method: 'POST', path: '/api/security/verify-turnstile' },

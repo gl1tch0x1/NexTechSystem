@@ -15,6 +15,7 @@ const AIChatbotModal = dynamic(
   { ssr: false }
 );
 import { NavigationProgress } from '@/components/layout/NavigationProgress';
+import { AdvertisementPopup } from '@/components/home/AdvertisementPopup';
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -68,6 +69,8 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       </main>
       <Footer />
       <AIChatbotModal />
+      {/* Advertisement pamphlet: pops up with blurred background as soon as a customer opens the site */}
+      <AdvertisementPopup />
     </>
   );
 }

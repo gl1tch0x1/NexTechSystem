@@ -156,6 +156,19 @@ export class BannerRepository extends BaseRepository<Banner> {
       orderBy: { field: 'order', direction: 'asc' }
     });
   }
+
+  /** All advertisement pamphlets (POPUP banners), including inactive/scheduled ones. */
+  async findAdvertisements(): Promise<Banner[]> {
+    const all = await this.find({
+      where: [{ field: 'position', operator: '==', value: 'POPUP' }],
+      orderBy: { field: 'order', direction: 'asc' }
+    });
+    return all.sort((a, b) => {
+      const byOrder = (Number(a.order) || 0) - (Number(b.order) || 0);
+      if (byOrder !== 0) return byOrder;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+  }
 }
 
 export class ImportRepository extends BaseRepository<ProductImportReport> {
