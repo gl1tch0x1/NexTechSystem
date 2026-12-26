@@ -218,6 +218,8 @@ export function AdvancedCatalogFilter({
   // Internal search filters for fast list querying
   const [categorySearch, setCategorySearch] = useState('');
   const [brandSearch, setBrandSearch] = useState('');
+  const [specQuery, setSpecQuery] = useState('');
+  const [showOnlySelectedGroups, setShowOnlySelectedGroups] = useState(false);
 
   // Extract current query states
   const currentCategory = searchParams.get('category') || '';
@@ -386,33 +388,65 @@ export function AdvancedCatalogFilter({
 
       <div className={`${isMobileExpanded ? 'block' : 'hidden lg:block'} space-y-5 pt-1 lg:pt-0`}>
         {/* Filter Matrix Header */}
-        <div className="hidden lg:flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/60 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-cyan-400 shrink-0">
+        <div className="hidden lg:flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 gap-3">
+          <div className="flex items-start gap-2.5">
+            <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-sm font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>Filter Catalog</span>
+                <span>Product Filters</span>
                 {activeFilterCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-mono font-bold flex items-center justify-center shadow-xs">
+                  <span className="min-w-5 h-5 px-1 rounded bg-blue-600 text-white text-[10px] font-mono font-bold inline-flex items-center justify-center">
                     {activeFilterCount}
                   </span>
                 )}
               </h2>
-              <p className="text-[11px] text-slate-400 font-medium">{totalResults} SKUs Available</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {totalResults} results • {CATALOG_FILTER_GROUPS.reduce((n, g) => n + g.options.length, 0)} filter options
+              </p>
             </div>
           </div>
 
           {activeFilterCount > 0 && (
             <button
               onClick={clearAllFilters}
-              className="text-[11px] text-red-500 hover:text-red-600 dark:text-red-400 flex items-center gap-1 font-bold py-1 px-2.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+              className="text-[11px] text-slate-600 hover:text-red-600 dark:text-slate-300 dark:hover:text-red-400 flex items-center gap-1 font-semibold py-1.5 px-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Reset All</span>
+              <span>Reset</span>
             </button>
           )}
+        </div>
+
+        {/* Global spec filter search */}
+        <div className="space-y-2 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+          <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">Find a filter</label>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={specQuery}
+              onChange={(e) => setSpecQuery(e.target.value)}
+              placeholder="Search RAM, SSD, processor, screen size..."
+              className="w-full pl-9 pr-8 py-2 text-xs rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+            />
+            {specQuery && (
+              <button type="button" onClick={() => setSpecQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowOnlySelectedGroups(v => !v)}
+              className={`px-2.5 py-1.5 text-[10px] font-medium border rounded cursor-pointer ${showOnlySelectedGroups ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}
+            >
+              {showOnlySelectedGroups ? 'Showing selected only' : 'Show selected only'}
+            </button>
+            {activeFilterCount > 0 && <span className="text-[10px] text-slate-500 dark:text-slate-400">{activeFilterCount} active filter{activeFilterCount === 1 ? '' : 's'}</span>}
+          </div>
         </div>
 
         {/* 1. Hardware Taxonomy & Dynamic Sub-Category Tree */}
@@ -850,31 +884,45 @@ export function AdvancedCatalogFilter({
         </div>
         {/* 4. Advanced Spec Filters (data-driven) */}
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
-              <span>Advanced Specs</span>
-            </h3>
-            <span className="text-[10px] font-mono text-slate-400">{CATALOG_FILTER_GROUPS.reduce((n,g)=>n+g.options.length,0)} options</span>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+                <span>Advanced Specifications</span>
+              </h3>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Detailed hardware and product filters.</p>
+            </div>
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">{CATALOG_FILTER_GROUPS.reduce((n,g)=>n+g.options.length,0)} options</span>
           </div>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">Filter by RAM, storage, processor, display, graphics, connectivity, and more.</p>
-          <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
+
+          <div className="space-y-2 max-h-[72vh] overflow-y-auto pr-1">
             {CATALOG_FILTER_GROUPS.map((group) => {
               const selected = getSelectedValues(searchParams, group.param);
-              const isOpen = !!openSections[group.id];
               const q = (groupSearch[group.id] || '').toLowerCase().trim();
-              const options = q ? group.options.filter(o => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)) : group.options;
+              const globalQ = specQuery.toLowerCase().trim();
+              const groupMatchesGlobal = !globalQ || group.label.toLowerCase().includes(globalQ) || group.options.some(o => o.label.toLowerCase().includes(globalQ) || o.value.toLowerCase().includes(globalQ));
+              if (!groupMatchesGlobal) return null;
+              if (showOnlySelectedGroups && selected.length === 0) return null;
+
+              const isOpen = !!openSections[group.id] || (globalQ && groupMatchesGlobal) || selected.length > 0;
+              const options = group.options.filter(o => {
+                const matchLocal = !q || o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q);
+                const matchGlobal = !globalQ || o.label.toLowerCase().includes(globalQ) || o.value.toLowerCase().includes(globalQ) || group.label.toLowerCase().includes(globalQ);
+                return matchLocal && matchGlobal;
+              });
+
               return (
-                <div key={group.id} className="border border-slate-200/80 dark:border-slate-800 rounded-lg">
+                <div key={group.id} className="border border-slate-200 dark:border-slate-800 rounded-md bg-white dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={() => toggleSection(group.id)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left cursor-pointer"
+                    className="w-full flex items-center justify-between px-3 py-2.5 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">{group.label}</span>
+                      <span className="text-[9px] text-slate-400 font-mono shrink-0">{group.options.length}</span>
                       {selected.length > 0 && (
-                        <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-cyan-300">{selected.length}</span>
+                        <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-cyan-300">{selected.length} selected</span>
                       )}
                     </div>
                     {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
@@ -893,11 +941,11 @@ export function AdvancedCatalogFilter({
                           />
                         </div>
                       )}
-                      <div className="max-h-44 overflow-y-auto space-y-1 pt-1">
+                      <div className="max-h-44 overflow-y-auto space-y-1 pt-1 pr-1">
                         {options.map((option) => {
                           const checked = selected.includes(option.value);
                           return (
-                            <label key={option.value} className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer py-0.5">
+                            <label key={option.value} className={`flex items-center gap-2 text-[11px] cursor-pointer py-1 px-1 rounded ${checked ? 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-cyan-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}>
                               <input
                                 type="checkbox"
                                 checked={checked}
@@ -907,7 +955,7 @@ export function AdvancedCatalogFilter({
                                 }}
                                 className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                               />
-                              <span className={checked ? 'font-semibold text-blue-700 dark:text-cyan-300' : ''}>{option.label}</span>
+                              <span className={checked ? 'font-semibold' : ''}>{option.label}</span>
                             </label>
                           );
                         })}
@@ -917,7 +965,7 @@ export function AdvancedCatalogFilter({
                         <button
                           type="button"
                           onClick={() => updateFilters({ [group.param]: null })}
-                          className="text-[10px] text-red-500 hover:text-red-600 font-medium cursor-pointer"
+                          className="text-[10px] text-slate-500 hover:text-red-600 font-medium cursor-pointer"
                         >
                           Clear {group.label}
                         </button>
@@ -928,8 +976,7 @@ export function AdvancedCatalogFilter({
               );
             })}
           </div>
-        </div>
-      </div>
+        </div>      </div>
     </aside>
   );
 }
