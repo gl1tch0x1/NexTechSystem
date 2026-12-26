@@ -21,7 +21,8 @@ import { ApiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { MotionToastViewport, ToastItem, NotificationVariant } from '@/components/ui/MotionNotification';
 import { MaintenanceExperience } from '@/components/layout/MaintenanceExperience';
-import type { StoreSettings } from '@/types';
+import type { StoreSettings, PaymentMethodSettings } from '@/types';
+import { DEFAULT_PAYMENT_METHOD_SETTINGS } from '@/types';
 
 const MAINTENANCE_PRESETS = [
   {
@@ -97,6 +98,9 @@ export default function AdminWebsiteSettingsPage() {
   const [isLandingDiscountBannerActive, setIsLandingDiscountBannerActive] = useState(true);
   const [featuredLandingCouponCode, setFeaturedLandingCouponCode] = useState('TECH10');
 
+  // Payment Method Availability
+  const [paymentMethodSettings, setPaymentMethodSettings] = useState<PaymentMethodSettings>(DEFAULT_PAYMENT_METHOD_SETTINGS);
+
   // Contact & Social
   const [supportEmail, setSupportEmail] = useState('support@nextechsystems.ae');
   const [inquiryEmail, setInquiryEmail] = useState('sales@nextechsystems.ae');
@@ -168,6 +172,17 @@ export default function AdminWebsiteSettingsPage() {
       if (s.checkoutSettings.minOrderAmount !== undefined) setMinOrderAmount(Number(s.checkoutSettings.minOrderAmount));
     }
 
+    if (s.paymentMethodSettings) {
+      setPaymentMethodSettings({
+        CREDIT_CARD: Boolean(s.paymentMethodSettings.CREDIT_CARD),
+        TABBY: Boolean(s.paymentMethodSettings.TABBY),
+        TAMARA: Boolean(s.paymentMethodSettings.TAMARA),
+        BANK_TRANSFER: Boolean(s.paymentMethodSettings.BANK_TRANSFER),
+        COD: Boolean(s.paymentMethodSettings.COD),
+        IN_STORE: Boolean(s.paymentMethodSettings.IN_STORE),
+      });
+    }
+
     if (s.supportEmail) setSupportEmail(s.supportEmail);
     if (s.inquiryEmail !== undefined) setInquiryEmail(s.inquiryEmail);
     if (s.supportPhone) setSupportPhone(s.supportPhone);
@@ -230,6 +245,14 @@ export default function AdminWebsiteSettingsPage() {
       enableWishlist,
       enableReviews,
       minOrderAmount: Number(minOrderAmount) || 0,
+    },
+    paymentMethodSettings: {
+      CREDIT_CARD: Boolean(paymentMethodSettings.CREDIT_CARD),
+      TABBY: Boolean(paymentMethodSettings.TABBY),
+      TAMARA: Boolean(paymentMethodSettings.TAMARA),
+      BANK_TRANSFER: Boolean(paymentMethodSettings.BANK_TRANSFER),
+      COD: Boolean(paymentMethodSettings.COD),
+      IN_STORE: Boolean(paymentMethodSettings.IN_STORE),
     },
     supportEmail: supportEmail.trim(),
     inquiryEmail: inquiryEmail.trim(),
@@ -655,6 +678,42 @@ export default function AdminWebsiteSettingsPage() {
             ].map(item => (
               <label
                 key={item.label}
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                <span>{item.label}</span>
+                <input
+                  type="checkbox"
+                  checked={item.checked}
+                  onChange={e => item.set(e.target.checked)}
+                  className="rounded accent-blue-600"
+                />
+              </label>
+            ))}
+          </div>
+        </section>
+
+        {/* Payment Method Availability */}
+        <section className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-white">Payment Method Availability</h2>
+          </div>
+
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Control which payment methods are available to customers at checkout. Admin orders can use any method regardless of these settings.
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 pt-2">
+            {[
+              { key: 'CREDIT_CARD' as const, label: 'Credit/Debit Card', checked: paymentMethodSettings.CREDIT_CARD, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, CREDIT_CARD: v })) },
+              { key: 'TABBY' as const, label: 'Tabby (BNPL)', checked: paymentMethodSettings.TABBY, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, TABBY: v })) },
+              { key: 'TAMARA' as const, label: 'Tamara (BNPL)', checked: paymentMethodSettings.TAMARA, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, TAMARA: v })) },
+              { key: 'BANK_TRANSFER' as const, label: 'Bank/Wire Transfer', checked: paymentMethodSettings.BANK_TRANSFER, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, BANK_TRANSFER: v })) },
+              { key: 'COD' as const, label: 'Cash on Delivery', checked: paymentMethodSettings.COD, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, COD: v })) },
+              { key: 'IN_STORE' as const, label: 'In-Store Pickup', checked: paymentMethodSettings.IN_STORE, set: (v: boolean) => setPaymentMethodSettings(prev => ({ ...prev, IN_STORE: v })) },
+            ].map(item => (
+              <label
+                key={item.key}
                 className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 <span>{item.label}</span>

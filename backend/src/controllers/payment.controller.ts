@@ -5,6 +5,7 @@ import { tabbyService } from '../services/tabby.service.js';
 import { integrationRepository } from '../repositories/integration.repository.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { ENV } from '../config/env.js';
+import { validatePaymentMethodAvailability } from '../config/service-availability.js';
 
 /**
  * Sanitizes untrusted values before logging to prevent Log Injection / Log Forgery (CWE-117).
@@ -39,6 +40,17 @@ export class PaymentController {
       res.status(400).json({
         success: false,
         error: { code: 'UNSUPPORTED_PROVIDER', message: 'Provider must be TAMARA or TABBY.' },
+      });
+      return;
+    }
+
+    // Check if payment method is available based on admin settings
+    try {
+      await validatePaymentMethodAvailability(provider);
+    } catch (availErr: any) {
+      res.status(409).json({
+        success: false,
+        error: { code: 'PAYMENT_METHOD_UNAVAILABLE', message: availErr.message || 'This payment method is currently unavailable.' },
       });
       return;
     }

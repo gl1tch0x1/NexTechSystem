@@ -721,6 +721,24 @@ export interface HeaderNotification {
   updatedAt?: string;
 }
 
+export interface PaymentMethodSettings {
+  CREDIT_CARD: boolean;
+  TABBY: boolean;
+  TAMARA: boolean;
+  BANK_TRANSFER: boolean;
+  COD: boolean;
+  IN_STORE: boolean;
+}
+
+export const DEFAULT_PAYMENT_METHOD_SETTINGS: PaymentMethodSettings = Object.freeze({
+  CREDIT_CARD: false,
+  TABBY: false,
+  TAMARA: false,
+  BANK_TRANSFER: false,
+  COD: true,
+  IN_STORE: true,
+});
+
 export interface StoreSettings {
   storeName: string;
   supportEmail: string;
@@ -772,6 +790,8 @@ export interface StoreSettings {
     enableReviews?: boolean;
     minOrderAmount?: number;
   };
+  // Payment Method Availability Settings (admin-configurable)
+  paymentMethodSettings?: PaymentMethodSettings;
   // Official Tax Invoice / E-Bill Digital Stamp & Signature
   invoiceStampUrl?: string;
   invoiceSignatureUrl?: string;

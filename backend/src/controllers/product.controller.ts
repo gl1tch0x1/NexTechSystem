@@ -198,7 +198,7 @@ export class ProductController {
       data: {
         settings,
         banners,
-        services: serviceAvailability(),
+        services: await serviceAvailability(),
       },
     });
   }

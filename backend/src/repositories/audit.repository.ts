@@ -1,5 +1,5 @@
 import { BaseRepository } from './base.repository.js';
-import { AuditLog, StoreSettings, Banner, ProductImportReport } from '../types/index.js';
+import { AuditLog, StoreSettings, Banner, ProductImportReport, DEFAULT_PAYMENT_METHOD_SETTINGS, PaymentMethodSettings } from '../types/index.js';
 
 export class AuditRepository extends BaseRepository<AuditLog> {
   constructor() {
@@ -62,6 +62,22 @@ export class SettingsRepository extends BaseRepository<StoreSettings & { id: str
       if (!existing.notificationRotationSeconds) {
         existing.notificationRotationSeconds = 5;
       }
+      // Normalize paymentMethodSettings with defaults if missing or incomplete
+      if (!existing.paymentMethodSettings || typeof existing.paymentMethodSettings !== 'object') {
+        existing.paymentMethodSettings = { ...DEFAULT_PAYMENT_METHOD_SETTINGS };
+        brandingCorrected = true;
+      } else {
+        // Ensure all keys exist with boolean values
+        const settings = existing.paymentMethodSettings as Partial<PaymentMethodSettings>;
+        let needsUpdate = false;
+        for (const key of Object.keys(DEFAULT_PAYMENT_METHOD_SETTINGS) as (keyof PaymentMethodSettings)[]) {
+          if (typeof settings[key] !== 'boolean') {
+            (settings as any)[key] = DEFAULT_PAYMENT_METHOD_SETTINGS[key];
+            needsUpdate = true;
+          }
+        }
+        if (needsUpdate) brandingCorrected = true;
+      }
       if (brandingCorrected) {
         try {
           await this.update('global_settings', existing as any);
@@ -108,6 +124,7 @@ export class SettingsRepository extends BaseRepository<StoreSettings & { id: str
         instagram: 'https://instagram.com',
         linkedin: 'https://linkedin.com'
       },
+      paymentMethodSettings: { ...DEFAULT_PAYMENT_METHOD_SETTINGS },
       invoiceStampUrl: '',
       invoiceSignatureUrl: '',
       signatoryName: 'Eng. Tariq Al-Mansouri',
@@ -139,6 +156,17 @@ export class SettingsRepository extends BaseRepository<StoreSettings & { id: str
         }
         return s;
       });
+    }
+    // Normalize paymentMethodSettings if provided in updates
+    if (updates.paymentMethodSettings && typeof updates.paymentMethodSettings === 'object') {
+      const current = merged.paymentMethodSettings || { ...DEFAULT_PAYMENT_METHOD_SETTINGS };
+      const incoming = updates.paymentMethodSettings as Partial<PaymentMethodSettings>;
+      for (const key of Object.keys(DEFAULT_PAYMENT_METHOD_SETTINGS) as (keyof PaymentMethodSettings)[]) {
+        if (typeof incoming[key] === 'boolean') {
+          (current as any)[key] = incoming[key];
+        }
+      }
+      merged.paymentMethodSettings = current;
     }
     await this.update('global_settings', merged as any);
     return merged;

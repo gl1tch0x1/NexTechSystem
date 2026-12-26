@@ -37,6 +37,7 @@ export interface CreateOrderDTO {
   paymentTerms?: string;
   taxTreatment?: string;
   partnerTier?: string;
+  skipPaymentAvailabilityCheck?: boolean; // For admin orders to allow any payment method
 }
 
 export class OrderService {
@@ -147,6 +148,7 @@ export class OrderService {
       userId: dto.userId,
       requestedWalletDeduction: dto.walletAmountToUse,
       userWalletBalance,
+      skipPaymentAvailabilityCheck: dto.skipPaymentAvailabilityCheck,
     });
 
     return dbStore.runTransaction(async () => {

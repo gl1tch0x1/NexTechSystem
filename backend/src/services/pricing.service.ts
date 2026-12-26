@@ -2,6 +2,9 @@ import { CartItem, Coupon, PaymentMethod, Address } from '../types/index.js';
 import { settingsRepository } from '../repositories/settings.repository.js';
 import { couponRepository } from '../repositories/coupon.repository.js';
 import { orderRepository } from '../repositories/order.repository.js';
+import { validatePaymentMethodAvailability } from '../config/service-availability.js';
+
+const VALID_PAYMENT_METHODS: PaymentMethod[] = ['CREDIT_CARD', 'COD', 'BANK_TRANSFER', 'TAMARA', 'TABBY', 'IN_STORE'];
 
 /**
  * Detects if a shipping destination address is within the Bur Dubai district of Dubai.
@@ -74,8 +77,23 @@ export class PricingService {
     taxTreatment?: string;
     paymentMethod?: PaymentMethod;
     shippingAddress?: Address;
+    skipPaymentAvailabilityCheck?: boolean; // For admin orders
   }): Promise<PricingCalculationResult> {
     const settings = await settingsRepository.getSettings();
+
+    // Validate payment method if provided.
+    if (params.paymentMethod) {
+      // Always whitelist known methods (including WALLET for internal flows).
+      const knownMethods: PaymentMethod[] = [...VALID_PAYMENT_METHODS, 'WALLET'];
+      if (!knownMethods.includes(params.paymentMethod)) {
+        throw new Error(`Unsupported payment method: ${params.paymentMethod}`);
+      }
+      // Availability check based on admin settings for storefront flows.
+      if (!params.skipPaymentAvailabilityCheck && params.paymentMethod !== 'WALLET') {
+        await validatePaymentMethodAvailability(params.paymentMethod);
+      }
+    }
+
     const verifiedItems: CartItem[] = [];
     let subtotal = 0;
     let taxableItemsSubtotal = 0;

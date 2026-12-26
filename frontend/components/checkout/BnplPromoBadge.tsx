@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ShieldCheck, Info, X, Check, Sparkles } from 'lucide-react';
 import { useCurrency } from '@/lib/currency-context';
+import { useStoreSettings } from '@/lib/use-store-settings';
 
 interface BnplPromoBadgeProps {
   price: number;
@@ -12,9 +13,15 @@ interface BnplPromoBadgeProps {
 
 export default function BnplPromoBadge({ price, className = '', compact = false }: BnplPromoBadgeProps) {
   const { formatPrice } = useCurrency();
+  const { paymentMethodSettings } = useStoreSettings();
   const [showModal, setShowModal] = useState(false);
 
   if (!price || price <= 0) return null;
+
+  // Hide badge if both Tabby and Tamara are disabled
+  const hasTabby = paymentMethodSettings?.TABBY;
+  const hasTamara = paymentMethodSettings?.TAMARA;
+  if (!hasTabby && !hasTamara) return null;
 
   const installmentAmount = price / 4;
   const formattedInstallment = formatPrice(installmentAmount);
@@ -36,22 +43,26 @@ export default function BnplPromoBadge({ price, className = '', compact = false 
 
           <div className="flex items-center gap-2">
             {/* Tamara Badge */}
-            <span
-              className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-black tracking-tight bg-[#FA6651]/10 text-[#FA6651] border border-[#FA6651]/20 shadow-2xs cursor-pointer hover:bg-[#FA6651]/20 transition-colors"
-              onClick={() => setShowModal(true)}
-              title="Pay in 4 with Tamara"
-            >
-              tamara
-            </span>
+            {hasTamara && (
+              <span
+                className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-black tracking-tight bg-[#FA6651]/10 text-[#FA6651] border border-[#FA6651]/20 shadow-2xs cursor-pointer hover:bg-[#FA6651]/20 transition-colors"
+                onClick={() => setShowModal(true)}
+                title="Pay in 4 with Tamara"
+              >
+                tamara
+              </span>
+            )}
 
             {/* Tabby Badge */}
-            <span
-              className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-black tracking-tight bg-[#3EEDBF]/15 text-emerald-600 dark:text-[#3EEDBF] border border-[#3EEDBF]/30 shadow-2xs cursor-pointer hover:bg-[#3EEDBF]/25 transition-colors"
-              onClick={() => setShowModal(true)}
-              title="Split in 4 with Tabby"
-            >
-              tabby
-            </span>
+            {hasTabby && (
+              <span
+                className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-black tracking-tight bg-[#3EEDBF]/15 text-emerald-600 dark:text-[#3EEDBF] border border-[#3EEDBF]/30 shadow-2xs cursor-pointer hover:bg-[#3EEDBF]/25 transition-colors"
+                onClick={() => setShowModal(true)}
+                title="Split in 4 with Tabby"
+              >
+                tabby
+              </span>
+            )}
 
             {/* Learn More Button */}
             <button
@@ -135,30 +146,34 @@ export default function BnplPromoBadge({ price, className = '', compact = false 
               </div>
 
               {/* Tamara Box */}
-              <div className="p-3.5 rounded-xl border border-[#FA6651]/30 bg-[#FA6651]/5 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-black text-[#FA6651]">Tamara</div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                    Split in 4. Available across UAE, KSA, Kuwait &amp; Bahrain.
+              {hasTamara && (
+                <div className="p-3.5 rounded-xl border border-[#FA6651]/30 bg-[#FA6651]/5 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-black text-[#FA6651]">Tamara</div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                      Split in 4. Available across UAE, KSA, Kuwait &amp; Bahrain.
+                    </div>
                   </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FA6651]/20 text-[#FA6651]">
+                    0% APR
+                  </span>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FA6651]/20 text-[#FA6651]">
-                  0% APR
-                </span>
-              </div>
+              )}
 
               {/* Tabby Box */}
-              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-black text-emerald-600 dark:text-[#3EEDBF]">Tabby</div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                    4 interest-free payments with instant mobile approval.
+              {hasTabby && (
+                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-black text-emerald-600 dark:text-[#3EEDBF]">Tabby</div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                      4 interest-free payments with instant mobile approval.
+                    </div>
                   </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-[#3EEDBF]">
+                    No Fees
+                  </span>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-[#3EEDBF]">
-                  No Fees
-                </span>
-              </div>
+              )}
             </div>
 
             {/* Trust Points */}

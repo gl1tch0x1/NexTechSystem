@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useCart } from '@/lib/cart-context';
 import { useCurrency } from '@/lib/currency-context';
+import { useStoreSettings } from '@/lib/use-store-settings';
 import { ApiClient } from '@/lib/api-client';
 import { Order, PaymentMethod, Address } from '@/types';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '@/lib/product-image-url';
@@ -80,6 +81,7 @@ export default function CheckoutPage() {
     couponCode: activeCouponCode
   } = useCart();
   const { formatPrice } = useCurrency();
+  const { paymentMethodSettings } = useStoreSettings();
 
   useEffect(() => {
     if (!user && !authLoading) {
@@ -101,7 +103,36 @@ export default function CheckoutPage() {
     postalCode: user?.addresses?.[0]?.postalCode || '',
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CREDIT_CARD');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
+
+  // Keep selected payment method aligned with admin-configured availability.
+  useEffect(() => {
+    if (!paymentMethodSettings) return;
+    const availability: Record<PaymentMethod, boolean> = {
+      CREDIT_CARD: Boolean(paymentMethodSettings.CREDIT_CARD),
+      TABBY: Boolean(paymentMethodSettings.TABBY),
+      TAMARA: Boolean(paymentMethodSettings.TAMARA),
+      BANK_TRANSFER: Boolean(paymentMethodSettings.BANK_TRANSFER),
+      COD: Boolean(paymentMethodSettings.COD),
+      IN_STORE: Boolean(paymentMethodSettings.IN_STORE),
+      WALLET: false,
+    };
+    if (availability[paymentMethod]) return;
+    const preferred: PaymentMethod[] = ['COD', 'IN_STORE', 'BANK_TRANSFER', 'CREDIT_CARD', 'TABBY', 'TAMARA'];
+    const next = preferred.find((method) => availability[method]);
+    if (next) setPaymentMethod(next);
+  }, [paymentMethodSettings, paymentMethod]);
+
+  const hasAvailablePaymentMethod = !paymentMethodSettings
+    ? true
+    : Boolean(
+        paymentMethodSettings.CREDIT_CARD ||
+        paymentMethodSettings.TABBY ||
+        paymentMethodSettings.TAMARA ||
+        paymentMethodSettings.BANK_TRANSFER ||
+        paymentMethodSettings.COD ||
+        paymentMethodSettings.IN_STORE
+      );
   const [orderNotes, setOrderNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -443,49 +474,34 @@ export default function CheckoutPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-              <span className="p-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 shadow-xs">
-                <Lock className="w-5 h-5" />
-              </span>
-              <span>Enterprise Checkout &amp; Order Verification</span>
+              <Lock className="w-6 h-6 text-slate-700 dark:text-slate-300" />
+              <span>Checkout</span>
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-              Verify your consignee destination, select an authoritative settlement method, and confirm hardware allocation.
+              Review delivery details, select a payment method, and confirm your order.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-tech-blue dark:text-tech-cyan">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>UAE FTA VAT 5% Compliant</span>
-            </span>
+          <div className="text-xs text-slate-600 dark:text-slate-400">
+            UAE FTA VAT 5% Compliant
           </div>
         </div>
       </div>
 
-      {/* Human-in-the-Loop Reassurance Trust Banner */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl bg-tech-blue text-white flex items-center justify-center font-bold shrink-0 shadow-md shadow-blue-500/25">
-            <Shield className="w-4 h-4" />
-          </div>
+      <div className="p-4 sm:p-5 rounded-md bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <Shield className="w-5 h-5 text-tech-blue mt-0.5" />
           <div>
-            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <span>Human-in-the-Loop Order Protection Gateway</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                Pending to Approve Flow
-              </span>
+            <div className="text-xs font-bold text-slate-900 dark:text-white">
+              Order review before dispatch
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-              Your hardware stock is reserved immediately upon placement. Our executive desk validates logistics and warranty registration before dispatch.
+              Stock is reserved when the order is placed. Delivery and order details are confirmed before dispatch.
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
-          <span className="flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            <span>256-Bit SSL Encrypted</span>
-          </span>
+        <div className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+          Secure checkout
         </div>
       </div>
 
@@ -493,15 +509,13 @@ export default function CheckoutPage() {
         {/* Left Form: Delivery Address & Payment */}
         <div className="lg:col-span-8 space-y-6">
           {/* STEP 1: DELIVERY & CONSIGNEE ADDRESS */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm transition-all space-y-5">
+          <div className="p-6 sm:p-7 rounded-md bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm transition-all space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900/60 text-tech-blue dark:text-tech-cyan flex items-center justify-center shrink-0">
-                  <Truck className="w-4 h-4" />
-                </div>
+                <Truck className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>1. Delivery &amp; Consignee Address</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    1. Delivery &amp; Consignee Address
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Insured courier delivery to commercial headquarters or personal residences across UAE.
@@ -517,23 +531,22 @@ export default function CheckoutPage() {
                       key={addr.id || idx}
                       type="button"
                       onClick={() => handleSelectSavedAddress(idx)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-medium transition-all cursor-pointer border ${
                         selectedSavedAddressIndex === idx
-                          ? 'bg-tech-blue text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          ? 'border-tech-blue bg-tech-blue text-white'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span className="truncate max-w-[140px]">{addr.city || `Address ${idx + 1}`}</span>
+                      {addr.city || `Address ${idx + 1}`}
                     </button>
                   ))}
                   <button
                     type="button"
                     onClick={() => handleSelectSavedAddress('custom')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-medium transition-all cursor-pointer border ${
                       selectedSavedAddressIndex === 'custom'
-                        ? 'bg-tech-blue text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'border-tech-blue bg-tech-blue text-white'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     Custom
@@ -545,7 +558,7 @@ export default function CheckoutPage() {
             {/* Address Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1.5">
                   Full Name / Consignee Entity <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -557,12 +570,12 @@ export default function CheckoutPage() {
                     setSelectedSavedAddressIndex('custom');
                     setShippingAddress({ ...shippingAddress, fullName: e.target.value });
                   }}
-                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:ring-2 focus:ring-tech-blue/20 focus:outline-none transition-all placeholder:text-slate-400 font-medium"
+                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1.5">
                   Contact Phone Number <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -574,12 +587,12 @@ export default function CheckoutPage() {
                     setSelectedSavedAddressIndex('custom');
                     setShippingAddress({ ...shippingAddress, phone: e.target.value });
                   }}
-                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:ring-2 focus:ring-tech-blue/20 focus:outline-none transition-all placeholder:text-slate-400 font-medium"
+                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1.5">
                   Street Address / Building / Suite <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -591,12 +604,12 @@ export default function CheckoutPage() {
                     setSelectedSavedAddressIndex('custom');
                     setShippingAddress({ ...shippingAddress, addressLine1: e.target.value });
                   }}
-                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:ring-2 focus:ring-tech-blue/20 focus:outline-none transition-all placeholder:text-slate-400 font-medium"
+                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1.5">
                   City / Emirate <span className="text-rose-500">*</span>
                 </label>
                 <select
@@ -609,7 +622,7 @@ export default function CheckoutPage() {
                       state: e.target.value
                     });
                   }}
-                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:ring-2 focus:ring-tech-blue/20 focus:outline-none transition-all font-medium cursor-pointer"
+                  className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded border border-slate-200 dark:border-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:outline-none transition-all cursor-pointer"
                 >
                   {UAE_EMIRATES.map(emirate => (
                     <option key={emirate} value={emirate} className="dark:bg-slate-900">
@@ -620,27 +633,25 @@ export default function CheckoutPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1.5">
                   Country
                 </label>
                 <input
                   type="text"
                   disabled
                   value="United Arab Emirates (UAE)"
-                  className="w-full bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 font-medium cursor-not-allowed"
+                  className="w-full bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 px-3 py-2 rounded border border-slate-200 dark:border-slate-800 cursor-not-allowed"
                 />
               </div>
             </div>
           </div>
 
           {/* STEP 2: PAYMENT METHOD */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm transition-all space-y-5">
+          <div className="p-6 sm:p-7 rounded-md bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm transition-all space-y-5">
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="w-9 h-9 rounded-2xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-900/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <CreditCard className="w-4 h-4" />
-              </div>
+              <CreditCard className="w-5 h-5 text-slate-600 dark:text-slate-400" />
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   2. Select Settlement Method
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -652,201 +663,188 @@ export default function CheckoutPage() {
             {/* Payment Method Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {/* Credit Card */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'CREDIT_CARD'
-                    ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white ring-2 ring-tech-blue/30 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-xl ${
+              {paymentMethodSettings?.CREDIT_CARD && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
                     paymentMethod === 'CREDIT_CARD'
-                      ? 'bg-tech-blue text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                  }`}>
-                    <CreditCard className="w-4 h-4" />
+                      ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <CreditCard className="w-4 h-4 text-slate-500" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'CREDIT_CARD'}
+                      onChange={() => setPaymentMethod('CREDIT_CARD')}
+                      className="w-4 h-4 text-tech-blue cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'CREDIT_CARD'}
-                    onChange={() => setPaymentMethod('CREDIT_CARD')}
-                    className="w-4 h-4 text-tech-blue cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>Credit / Debit Card</span>
-                    <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">+3% Fee</span>
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
+                      <span>Credit / Debit Card</span>
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400">+3% Fee</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Visa, Mastercard, AMEX
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                      +3% surcharge on product amount
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Visa, Mastercard, AMEX
-                  </div>
-                  <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                    <span>+3% surcharge on product amount</span>
-                  </div>
-                </div>
-              </label>
+                </label>
+              )}
 
               {/* Tamara Buy Now Pay Later */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'TAMARA'
-                    ? 'border-[#FA6651] bg-[#FA6651]/10 dark:bg-[#FA6651]/15 text-slate-900 dark:text-white ring-2 ring-[#FA6651]/40 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="px-2 py-1 rounded-xl bg-[#FA6651] text-white">
-                    <span className="font-black text-xs tracking-tight">tamara</span>
+              {paymentMethodSettings?.TAMARA && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
+                    paymentMethod === 'TAMARA'
+                      ? 'border-[#FA6651] bg-[#FA6651]/10 dark:bg-[#FA6651]/15 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-[#FA6651]">tamara</span>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'TAMARA'}
+                      onChange={() => handleSelectPaymentMethod('TAMARA')}
+                      className="w-4 h-4 text-[#FA6651] cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'TAMARA'}
-                    onChange={() => handleSelectPaymentMethod('TAMARA')}
-                    className="w-4 h-4 text-[#FA6651] cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>Tamara &bull; Split in 4</span>
-                    <span className="text-[10px] font-mono text-[#FA6651] font-bold bg-[#FA6651]/10 px-1.5 py-0.5 rounded border border-[#FA6651]/30">+8% Fee</span>
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
+                      <span>Tamara - Split in 4</span>
+                      <span className="text-[10px] text-[#FA6651]">+8% Fee</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      4 installments of {formatPrice(finalPayable / 4)}
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                      +8% surcharge on product amount
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    4 installments of {formatPrice(finalPayable / 4)}
-                  </div>
-                  <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                    <span>+8% surcharge on product amount</span>
-                  </div>
-                </div>
-              </label>
+                </label>
+              )}
 
               {/* Tabby Buy Now Pay Later */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'TABBY'
-                    ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-900 dark:text-white ring-2 ring-emerald-500/40 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="px-2 py-1 rounded-xl bg-emerald-600 text-white">
-                    <span className="font-black text-xs tracking-tight">tabby</span>
+              {paymentMethodSettings?.TABBY && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
+                    paymentMethod === 'TABBY'
+                      ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">tabby</span>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'TABBY'}
+                      onChange={() => handleSelectPaymentMethod('TABBY')}
+                      className="w-4 h-4 text-emerald-500 cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'TABBY'}
-                    onChange={() => handleSelectPaymentMethod('TABBY')}
-                    className="w-4 h-4 text-emerald-500 cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>Tabby &bull; Pay in 4</span>
-                    <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">+8% Fee</span>
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
+                      <span>Tabby - Pay in 4</span>
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400">+8% Fee</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      4 payments of {formatPrice(finalPayable / 4)}
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                      +8% surcharge on product amount
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    4 payments of {formatPrice(finalPayable / 4)}
-                  </div>
-                  <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                    <span>+8% surcharge on product amount</span>
-                  </div>
-                </div>
-              </label>
+                </label>
+              )}
 
               {/* Bank Wire Transfer */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'BANK_TRANSFER'
-                    ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white ring-2 ring-tech-blue/30 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-xl ${
+              {paymentMethodSettings?.BANK_TRANSFER && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
                     paymentMethod === 'BANK_TRANSFER'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                  }`}>
-                    <Building2 className="w-4 h-4" />
+                      ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <Building2 className="w-4 h-4 text-slate-500" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'BANK_TRANSFER'}
+                      onChange={() => handleSelectPaymentMethod('BANK_TRANSFER')}
+                      className="w-4 h-4 text-tech-blue cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'BANK_TRANSFER'}
-                    onChange={() => handleSelectPaymentMethod('BANK_TRANSFER')}
-                    className="w-4 h-4 text-tech-blue cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white">Bank Wire Transfer</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Corporate / IBAN transfer
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white">Bank Wire Transfer</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Corporate / IBAN transfer
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                      Invoice with FTA TRN
+                    </div>
                   </div>
-                  <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
-                    Invoice with FTA TRN
-                  </div>
-                </div>
-              </label>
+                </label>
+              )}
 
               {/* Cash On Delivery */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'COD'
-                    ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white ring-2 ring-tech-blue/30 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-xl ${
+              {paymentMethodSettings?.COD && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
                     paymentMethod === 'COD'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                  }`}>
-                    <Truck className="w-4 h-4" />
+                      ? 'border-tech-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <Truck className="w-4 h-4 text-slate-500" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'COD'}
+                      onChange={() => handleSelectPaymentMethod('COD')}
+                      className="w-4 h-4 text-tech-blue cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'COD'}
-                    onChange={() => handleSelectPaymentMethod('COD')}
-                    className="w-4 h-4 text-tech-blue cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>Cash on Delivery (COD)</span>
-                    {isInsideBurDubai ? (
-                      <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">FREE in Bur Dubai</span>
-                    ) : (
-                      <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">+AED 25 Fee</span>
-                    )}
-                  </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {isInsideBurDubai ? 'Free delivery handling for Bur Dubai' : 'Pay upon arrival in UAE'}
-                  </div>
-                  <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
-                    Courier terminal or cash
-                  </div>
-
-                  {paymentMethod === 'COD' && (
-                    <div className="mt-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-[10px]">
-                      {isCodLocationConfirmed ? (
-                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <Check className="w-3 h-3" />
-                          <span>Location Verified</span>
-                        </span>
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
+                      <span>Cash on Delivery (COD)</span>
+                      {isInsideBurDubai ? (
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400">FREE in Bur Dubai</span>
                       ) : (
-                        <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                          <MapPin className="w-3 h-3" />
-                          <span>Location Check Needed</span>
-                        </span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400">+AED 25 Fee</span>
                       )}
-                      <button
-                        type="button"
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {isInsideBurDubai ? 'Free delivery handling for Bur Dubai' : 'Pay upon arrival in UAE'}
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                      Courier terminal or cash
+                    </div>
+
+                    {paymentMethod === 'COD' && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-[10px]">
+                        {isCodLocationConfirmed ? (
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            <span>Location Verified</span>
+                          </span>
+                        ) : (
+                          <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>Location Check Needed</span>
+                          </span>
+                        )}
+                        <button
+                          type="button"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -860,57 +858,51 @@ export default function CheckoutPage() {
                   )}
                 </div>
               </label>
+              )}
 
               {/* In-Store Payment (5% - 10% Discount) */}
-              <label
-                className={`p-4 rounded-2xl border cursor-pointer flex flex-col justify-between transition-all ${
-                  paymentMethod === 'IN_STORE'
-                    ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-900 dark:text-white ring-2 ring-emerald-500/40 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-xl ${
+              {paymentMethodSettings?.IN_STORE && (
+                <label
+                  className={`p-4 rounded-lg border cursor-pointer flex flex-col justify-between transition-all ${
                     paymentMethod === 'IN_STORE'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                  }`}>
-                    <Store className="w-4 h-4" />
+                      ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <Store className="w-4 h-4 text-slate-500" />
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'IN_STORE'}
+                      onChange={() => handleSelectPaymentMethod('IN_STORE')}
+                      className="w-4 h-4 text-emerald-600 cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'IN_STORE'}
-                    onChange={() => handleSelectPaymentMethod('IN_STORE')}
-                    className="w-4 h-4 text-emerald-600 cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>In-store Payment</span>
-                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                      5% - 10% OFF
-                    </span>
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
+                      <span>In-store Payment</span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400">5% - 10% OFF</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Pay at Store - Bur Dubai Showroom
+                    </div>
+                    <div className="text-[9px] text-emerald-600 dark:text-emerald-400 mt-1">
+                      Get 5% to 10% discount on final bill
+                    </div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Free pickup - 0% transaction fees
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Pay at Store &bull; Bur Dubai Showroom
-                  </div>
-                  <div className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1 font-semibold">
-                    <Sparkles className="w-3 h-3" />
-                    <span>Get 5% to 10% discount on final bill</span>
-                  </div>
-                  <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Free pickup &bull; 0% transaction fees
-                  </div>
-                </div>
-              </label>
+                </label>
+              )}
             </div>
 
 
 
             {/* Delivery Instructions */}
             <div className="pt-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Delivery Instructions &amp; Courier Logistics Notes (Optional)
               </label>
               <textarea
@@ -918,7 +910,7 @@ export default function CheckoutPage() {
                 placeholder="e.g. Fragile server hardware. Gate pass required at security. Please call 30 mins before arrival."
                 value={orderNotes}
                 onChange={e => setOrderNotes(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:ring-2 focus:ring-tech-blue/20 focus:outline-none transition-all placeholder:text-slate-400 font-medium"
+                className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-3 rounded border border-slate-200 dark:border-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:border-tech-blue focus:outline-none transition-all placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -926,12 +918,12 @@ export default function CheckoutPage() {
 
         {/* Right Sticky Checkout Summary */}
         <div className="lg:col-span-4 sticky top-24 space-y-5">
-          <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-5 shadow-md">
+          <div className="p-6 sm:p-7 rounded-md bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-5 shadow-md">
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Itemized Invoice Summary
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                 {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
               </span>
             </div>
@@ -941,7 +933,7 @@ export default function CheckoutPage() {
               {cartItems.map(it => (
                 <div
                   key={`${it.productId}_${it.variantId || 'base'}`}
-                  className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs"
+                  className="p-2.5 rounded-md bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
@@ -950,7 +942,7 @@ export default function CheckoutPage() {
                       title={it.productName || 'Product thumbnail'}
                       width={72}
                       height={72}
-                      className="w-9 h-9 rounded-xl object-cover bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
+                      className="w-9 h-9 rounded-md object-cover bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
                     />
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 dark:text-white truncate">
@@ -979,7 +971,7 @@ export default function CheckoutPage() {
             {/* Coupon Promo Box */}
             <div className="pt-2">
               {cart.couponCode || activeCouponCode ? (
-                <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
+                <div className="p-3 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
                     <Tag className="w-3.5 h-3.5" />
                     <span>Coupon: {cart.couponCode || activeCouponCode} (-{formatPrice(cart.discount)})</span>
@@ -1001,13 +993,13 @@ export default function CheckoutPage() {
                       placeholder="Promo / Corporate Code"
                       value={couponInput}
                       onChange={e => setCouponInput(e.target.value)}
-                      className="flex-1 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-mono uppercase focus:outline-none focus:border-tech-blue placeholder:text-slate-400 placeholder:normal-case"
+                      className="flex-1 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 rounded-md border border-slate-200 dark:border-slate-800 text-xs font-mono uppercase focus:outline-none focus:border-tech-blue placeholder:text-slate-400 placeholder:normal-case"
                     />
                     <button
                       type="button"
                       disabled={couponLoading || !couponInput.trim()}
                       onClick={handleApplyCouponCode}
-                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-md transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {couponLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Apply'}
                     </button>
@@ -1093,7 +1085,7 @@ export default function CheckoutPage() {
             </div>
 
             {paymentMethod === 'IN_STORE' && (
-              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 text-xs space-y-1">
+              <div className="p-3.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 text-xs space-y-1">
                 <div className="font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
                   <Store className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>In-Store Payment: 5% - 10% Discount</span>
@@ -1105,7 +1097,7 @@ export default function CheckoutPage() {
             )}
 
             {/* Total Box */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex items-baseline justify-between shadow-inner">
+            <div className="p-4 rounded-md bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex items-baseline justify-between shadow-inner">
               <div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
                   Final Amount to Pay
@@ -1120,22 +1112,28 @@ export default function CheckoutPage() {
             </div>
 
             {errorMessage && (
-              <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2.5">
+              <div className="p-3.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {!hasAvailablePaymentMethod && (
+              <div className="p-3 border border-amber-200 bg-amber-50 text-amber-800 text-xs dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                No payment methods are currently available. Please contact support or try again later.
               </div>
             )}
 
             {/* Place Order CTA Button */}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full py-4 bg-tech-blue hover:bg-blue-600 text-white rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              disabled={isSubmitting || !hasAvailablePaymentMethod}
+              className="w-full py-4 bg-tech-blue hover:bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Dispatching Secure Verification Code...</span>
+                  <span>Processing...</span>
                 </>
               ) : (
                 <>

@@ -543,9 +543,10 @@ export class AdminController {
       items,
       shippingAddress: shippingAddress || defaultAddress,
       billingAddress: billingAddress || shippingAddress || defaultAddress,
-      paymentMethod: paymentMethod || 'CREDIT_CARD',
+      paymentMethod: paymentMethod || 'IN_STORE', // Admin defaults to in-store pickup
       couponCode,
       notes: notes || 'Admin Direct Sales Order',
+      skipPaymentAvailabilityCheck: true, // Admin can use any payment method regardless of storefront availability
     });
 
     // If admin specified a custom payment or fulfillment status upfront, update it
@@ -789,10 +790,12 @@ export class AdminController {
   }
 
   async updateSettings(req: AuthenticatedRequest, res: Response): Promise<void> {
-    if (req.body.headerNotifications && Array.isArray(req.body.headerNotifications)) {
-      for (let i = 0; i < req.body.headerNotifications.length; i++) {
-        const item = req.body.headerNotifications[i];
-        if (item.text && this.countWords(item.text) > 25) {
+    const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
+
+    if (body.headerNotifications && Array.isArray(body.headerNotifications)) {
+      for (let i = 0; i < body.headerNotifications.length; i++) {
+        const item = body.headerNotifications[i] as any;
+        if (item?.text && this.countWords(String(item.text)) > 25) {
           res.status(400).json({
             success: false,
             error: { message: `Notification #${i + 1} exceeds 25 words maximum limit.` }
@@ -801,7 +804,41 @@ export class AdminController {
         }
       }
     }
-    const updated = await settingsRepository.updateSettings(req.body);
+
+    // Whitelist settings fields to prevent mass assignment of unexpected keys.
+    const allowedKeys = new Set([
+      'storeName', 'supportEmail', 'supportPhone', 'whatsappNumber', 'inquiryEmail',
+      'defaultCurrency', 'currencySymbol', 'taxRate', 'standardShippingFee', 'freeShippingThreshold',
+      'address', 'taxRegistrationNumber', 'announcementText', 'isAnnouncementActive',
+      'headerNotifications', 'notificationRotationSeconds', 'isLandingDiscountBannerActive',
+      'featuredLandingCouponCode', 'logoUrl', 'storefrontSections', 'socialLinks',
+      'siteTagline', 'seoTitle', 'seoDescription', 'maintenanceMode',
+      'footerDescription', 'invoiceStampUrl', 'invoiceSignatureUrl',
+      'signatoryName', 'signatoryTitle', 'showStampOnEBill', 'showSignatureOnEBill',
+      'invoiceTermsAndConditions', 'paymentMethodSettings',
+    ]);
+
+    const updates: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(body)) {
+      if (allowedKeys.has(key)) {
+        updates[key] = value;
+      }
+    }
+
+    // Normalize payment method settings if present.
+    if (updates.paymentMethodSettings && typeof updates.paymentMethodSettings === 'object') {
+      const pm = updates.paymentMethodSettings as Record<string, unknown>;
+      updates.paymentMethodSettings = {
+        CREDIT_CARD: Boolean(pm.CREDIT_CARD),
+        TABBY: Boolean(pm.TABBY),
+        TAMARA: Boolean(pm.TAMARA),
+        BANK_TRANSFER: Boolean(pm.BANK_TRANSFER),
+        COD: Boolean(pm.COD),
+        IN_STORE: Boolean(pm.IN_STORE),
+      };
+    }
+
+    const updated = await settingsRepository.updateSettings(updates as any);
     res.json({ success: true, data: updated });
   }
 

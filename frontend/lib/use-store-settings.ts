@@ -77,6 +77,7 @@ export function useStoreSettings() {
     announcementText: settings?.announcementText || '',
     headerNotifications: settings?.headerNotifications || [],
     notificationRotationSeconds: settings?.notificationRotationSeconds || 5,
+    paymentMethodSettings: settings?.paymentMethodSettings,
     refreshSettings: fetchSettings,
   };
 }

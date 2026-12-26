@@ -13,10 +13,17 @@ test('production payment guards and persistent uploads use isolated fixtures', a
   Object.assign(process.env,{NODE_ENV:'test',JWT_SECRET:'platform-test-only-key',ENABLE_MONGODB:'false',CLOUDFLARE_SECURITY_ENABLED:'false'});
   const { paymentController } = await import('../src/controllers/payment.controller.js');
   const { orderService } = await import('../src/services/order.service.js');
+  const { settingsRepository } = await import('../src/repositories/audit.repository.js');
   let order: any = { id:'order_fixture',userId:'owner',paymentMethod:'CREDIT_CARD',paymentStatus:'PENDING',orderStatus:'PENDING',total:100 };
   let updates = 0;
   orderService.getOrderById = async () => order;
   orderService.updatePaymentStatus = async () => { updates++; return order; };
+  // Mock settings repository to return enabled payment methods for this test
+  // Note: TABBY is disabled to test the 409 payment-method-unavailable path
+  // All methods enabled for the ownership test to avoid payment availability interference
+  settingsRepository.getSettings = async () => ({
+    paymentMethodSettings: { CREDIT_CARD: true, TABBY: false, TAMARA: true, BANK_TRANSFER: true, COD: true, IN_STORE: true },
+  } as any);
   const response = () => ({statusCode:200,body:undefined as any,status(n:number){this.statusCode=n;return this;},json(body:any){this.body=body;return this;}});
   try {
     await t.test('production never settles a card or bank-transfer payment from client claims', async()=>{
@@ -29,15 +36,26 @@ test('production payment guards and persistent uploads use isolated fixtures', a
     });
     await t.test('editors and resellers cannot read or settle another account payment',async()=>{
       for(const role of ['PRODUCT_EDITOR','RESELLER']) {
-        const req={user:{id:'not-owner',role},params:{orderId:order.id},body:{orderId:order.id,provider:'TAMARA'}};
-        for(const handler of ['getPaymentStatus','verifyPayment','initiatePaymentSession'] as const){
-          const res=response();await paymentController[handler](req as any,res as any); assert.equal(res.statusCode,403);
+        // Ownership must be denied before settlement/session actions.
+        order.paymentMethod='TAMARA';
+        order.paymentStatus='PENDING';
+        order.orderStatus='PENDING';
+        const cases: Array<{ handler: 'getPaymentStatus' | 'verifyPayment' | 'initiatePaymentSession'; req: any }> = [
+          { handler: 'getPaymentStatus', req: { user: { id: 'not-owner', role }, params: { orderId: order.id } } },
+          { handler: 'verifyPayment', req: { user: { id: 'not-owner', role }, body: { orderId: order.id, paymentId: 'test_payment_id', status: 'success' } } },
+          { handler: 'initiatePaymentSession', req: { user: { id: 'not-owner', role }, body: { orderId: order.id, provider: 'TAMARA' } } },
+        ];
+        for (const c of cases) {
+          const res = response();
+          await paymentController[c.handler](c.req as any, res as any);
+          assert.equal(res.statusCode, 403, `${c.handler} should deny non-owner ${role}`);
         }
       }
     });
     await t.test('unconfigured live gateway and mismatched/paid orders never create a fake checkout',async()=>{
       order.paymentMethod='TAMARA';
       let res=response();await paymentController.initiatePaymentSession({user:{id:'owner',role:'CUSTOMER'},body:{orderId:order.id,provider:'TAMARA'}} as any,res as any);assert.equal(res.statusCode,503);
+      // TABBY is disabled in mocked settings, so expect 409 (payment method unavailable)
       res=response();await paymentController.initiatePaymentSession({user:{id:'owner',role:'CUSTOMER'},body:{orderId:order.id,provider:'TABBY'}} as any,res as any);assert.equal(res.statusCode,409);
       order.paymentStatus='PAID';res=response();await paymentController.initiatePaymentSession({user:{id:'owner',role:'CUSTOMER'},body:{orderId:order.id,provider:'TAMARA'}} as any,res as any);assert.equal(res.statusCode,409);assert.equal(updates,0);
       process.env.NODE_ENV='test';

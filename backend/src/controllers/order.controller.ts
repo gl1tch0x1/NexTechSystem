@@ -116,6 +116,13 @@ export class OrderController {
       return;
     }
 
+    // Require explicit payment method - no default to prevent accidental CREDIT_CARD usage
+    if (!paymentMethod) {
+      if (idempotencyKey) idempotencyService.release(req.user.id, idempotencyKey);
+      res.status(400).json({ success: false, error: { code: 'MISSING_PAYMENT_METHOD', message: 'Payment method is required. Please select a payment method.' } });
+      return;
+    }
+
     // Email OTP Verification enforcement for customer and reseller storefront checkout
     if (ENV.REQUIRE_ORDER_EMAIL_OTP && req.user.role !== 'ADMIN') {
       if (!otpCode || typeof otpCode !== 'string' || otpCode.trim().length !== 6) {
@@ -151,11 +158,12 @@ export class OrderController {
           items,
           productsMap,
           couponCode,
-          paymentMethod: paymentMethod || 'CREDIT_CARD',
+          paymentMethod: paymentMethod || 'COD', // Default to COD for OTP verification if not provided
           shippingAddress,
           userId: req.user.id,
           requestedWalletDeduction: requestedWallet,
           userWalletBalance,
+          skipPaymentAvailabilityCheck: false,
         });
         authoritativeTotal = pricing.total;
       } catch (pricingErr: any) {
