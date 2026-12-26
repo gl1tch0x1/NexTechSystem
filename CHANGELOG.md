@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Microsoft Clarity Analytics**: Added global Microsoft Clarity tracking in the root Next.js layout (`frontend/app/layout.tsx`) using `next/script` (`afterInteractive`) for storefront session insights.
+- **Advanced Catalog Filtering**: Added a data-driven advanced product filter system (`frontend/lib/catalog-filters.ts`) with 673 structured options covering RAM/memory, storage capacity/type/interface, processor brand/family/generation/cores, graphics, screen size, display resolution/panel, refresh rate, availability, condition, and brand tier. Product catalog filtering applies these parameters for precise discovery.
+- **Filter Discovery UX**: Enhanced the product filter sidebar with global filter search, selected-only mode, clearer selected/available counts, and improved active-filter visibility.
+
+### Changed
+- **Payment Method Availability Controls**: Payment methods are now admin-configurable in website settings (`StoreSettings.paymentMethodSettings`) with secure defaults (COD and in-store enabled; credit/debit card, bank transfer, Tabby, and Tamara disabled by default). Admin settings updates are normalized/whitelisted.
+- **Checkout Experience**: Refined checkout flow to present enabled payment methods clearly with a more professional, detailed order/payment summary.
+
+### Fixed
+- **Server-Side Payment Enforcement**: Pricing, order creation, and payment initiation now validate payment method availability server-side to prevent disabled methods from being submitted directly.
+- **Navbar Dropdown Behavior**: Improved category/currency/account dropdown hover handling (close delay, hover bridge, outside-click close, and mouse-leave auto-close) to prevent stuck-open menus.
+- **CodeQL DOM XSS (Maintenance Contact Links)**: Sanitized maintenance support email/WhatsApp contact link construction in `frontend/components/layout/MaintenanceExperience.tsx` before assigning `href` values.
+- **CodeQL Trivial Conditionals (Order Controller)**: Removed redundant `paymentMethod` fallback conditionals in `backend/src/controllers/order.controller.ts` after required-field validation.
+
 ## [1.4.2] - 2026-11-26
 
 ### Fixed

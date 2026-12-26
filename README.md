@@ -14,11 +14,30 @@
 
 <br/>
 
-**NexTech Systems** is an enterprise-grade B2B and B2C computer hardware distribution and technology commerce platform. Architected specifically for High-Performance Computing (HPC), AI workstations, datacenter server hardware, and enterprise networking equipment, the platform delivers stock-aware multi-warehouse order routing, real-time PC builder compatibility diagnostics, multi-tenant vendor portals, corporate RFQ/quotation lifecycle management, global air cargo freight dispatch, and complete white-label consumer storefront transparency.
+**NexTech Systems** is an enterprise-grade B2B and B2C computer hardware distribution and technology commerce platform. Built for High-Performance Computing (HPC), AI workstations, datacenter infrastructure, and enterprise networking, the platform combines stock-aware multi-warehouse fulfillment, deterministic PC Builder compatibility validation, multi-tenant reseller operations, corporate RFQ/quotation workflows, air-cargo logistics, admin-controlled payment availability, and a security-hardened storefront/admin experience.
 
-[Key Capabilities](#platform-capabilities) • [System Architecture](#system-architecture) • [Core Subsystems](#core-subsystems--modules) • [Tech Specs Matrix](#enterprise-technical-specifications-matrix) • [Security & Concurrency](#security-hardening--concurrency-control) • [API Directory](#core-api-directory) • [Quick Start](#quick-start--local-development)
+[Capabilities](#platform-capabilities) · [Architecture](#system-architecture) · [Tech Stack](#technology-stack) · [Security](#security-hardening--concurrency-control) · [API](#core-api-directory) · [Quick Start](#quick-start--local-development) · [Testing](#testing--quality-assurance)
 
 </div>
+
+---
+
+## Table of Contents
+
+- [Executive Summary & Design Tenets](#executive-summary--design-tenets)
+- [System Architecture](#system-architecture)
+- [Platform Capabilities](#platform-capabilities)
+- [Enterprise Technical Specifications Matrix](#enterprise-technical-specifications-matrix)
+- [Order Routing & Fulfillment State Machine](#order-routing--fulfillment-state-machine)
+- [Technology Stack](#technology-stack)
+- [Security Hardening & Concurrency Control](#security-hardening--concurrency-control)
+- [Analytics & Experience Monitoring](#analytics--experience-monitoring)
+- [Core API Directory](#core-api-directory)
+- [Repository Layout](#repository-layout)
+- [Quick Start & Local Development](#quick-start--local-development)
+- [Testing & Quality Assurance](#testing--quality-assurance)
+- [Changelog](#changelog)
+- [License](#license)
 
 ---
 
@@ -91,11 +110,14 @@ graph TB
 ## Platform Capabilities
 
 ### 1. Storefront & Catalog Experience
-- **White-Label Consumer Storefront**: Unifies products from central stock and authorized distributors under a single NexTech Certified standard, shielding retail customers from third-party vendor complexity.
-- **Enterprise Technical Specifications Matrix**: Clean, structured hardware datasheet grouping parameters into standardized domains (`Processor & Platform`, `Memory & Storage`, `Display & Visuals`, `Graphics & GPU`, `Design, Input & Mobility`, `System, OS & Warranty`) with progressive disclosure ("View All Specifications"), live search, and one-click Markdown datasheet export. The admin product editor now includes a professional Framer Motion combobox for preset-or-manual spec entry and a dedicated Custom Definitions card for ad-hoc hardware metadata.
-- **Multi-SKU Variant Studio**: Dynamic Cartesian variant generation (e.g., Processor $\times$ Memory $\times$ Storage) with hierarchical SKUs, volumetric courier weights, and live SVG barcodes.
-- **UAE Central Bank Dirham Standard**: Native integration with the official UAE Dirham currency symbol (`U+20C3`), complete with multi-currency conversions across AED, USD, EUR, SAR, GBP, and KWD.
-- **Snappy Framer Motion Navigation & Hover Architecture**: Spring-physics-driven hover-in and hover-out transitions for the Multi-Currency FX Dropdown (`stiffness: 440, damping: 27, mass: 0.7`) with depth blur filters (`blur(4px)` to `blur(0px)`), interactive trigger scaling (`whileHover={{ scale: 1.03 }}`), zero-gap hover bridges (`before:-top-3`), and an upgraded Category Mega-Menu featuring staggered link row translations (`whileHover={{ x: 4 }}`), interactive featured card scaling, and liquid indicator tabs (`layoutId`).
+- **High-Density Hardware Catalog**: Dynamically grouped product hierarchy supporting CPUs, GPUs, enterprise servers, storage arrays, networking modules, and peripherals with variant-level SKU mapping.
+- **Advanced Data-Driven Product Filters**: The catalog supports 673 data-driven filter options across hardware-specific dimensions including availability, condition, brand tier, RAM/memory capacity, memory type, storage capacity/type/interface, processor brand/family/generation/cores, graphics type/brand/model, screen size, display resolution/panel type, refresh rate, and related architecture attributes. The filter UI includes global filter search, selected-only view, and active filter chips for a fast, professional discovery workflow.
+- **Deterministic Compatibility Guardrails**: Real-time technical validation prevents mismatched hardware configurations (e.g., DDR4 vs. DDR5 memory, LGA1700 vs. AM5 sockets) with wattage, TDP, and form-factor clearance checks.
+- **Server-Side Pricing Authority**: All discount, coupon, promotion, and installment calculations execute exclusively on the backend to prevent client-side pricing tampering.
+- **Admin-Controlled Payment Methods**: Payment method availability is configured from the admin dashboard and enforced server-side during pricing, order creation, and payment initiation. Default availability is COD and in-store pickup; card, bank transfer, Tabby, and Tamara remain disabled until explicitly enabled by an administrator.
+- **Professional Checkout Flow**: Checkout presents a clear, step-based order summary and payment selection experience aligned with enabled payment methods and server-validated totals.
+- **Multi-Language & Localized Currency**: Native support for AED (Dirham) and USD with full RTL layout mirroring for Arabic localization.
+- **Progressive Web & Edge Delivery**: Sub-second Vercel edge delivery with optimized Next.js Image rendering and resilient fetch retry strategies.
 
 ### 2. PC Builder Hardware Compatibility Engine
 - **Pinout & Socket Topology**: Verifies socket matching across Intel (`LGA1851`, `LGA1700`, `LGA1200`) and AMD (`AM5`, `AM4`, `TR5`, `SP5`).
@@ -224,7 +246,8 @@ stateDiagram-v2
 | **Concurrency Control**| **AsyncLock** | Re-entrant | Entity-level mutex locking preventing checkout and inventory race conditions |
 | **Data Ingestion** | **SheetJS (xlsx)** + **Multer** | `0.18.5` / `2.4.0` | Streaming bulk Excel product ingestion and secure upload quarantine |
 | **Persistence Engine** | **MongoDB Enterprise** | `7.6.0` | Document data store with atomic transactions and indexes |
-| **Regional Payments** | **Tamara**, **Tabby**, **Stripe**, **COD** | v3 APIs | Central Bank Dirham compliance, BNPL split payments, localized checkout |
+| **Payments** | **Stripe (card)**, **Tabby**, **Tamara**, **Bank Transfer**, **COD**, **In-Store** | Gateway/API integrations | Admin-configurable payment method availability with server-side enforcement; COD and in-store enabled by default |
+| **Analytics** | **Google Analytics**, **Microsoft Clarity** | App Router instrumentation | Global storefront analytics via `GoogleAnalytics` and Microsoft Clarity (`Script`, `afterInteractive`) in `frontend/app/layout.tsx` |
 
 ---
 
@@ -273,6 +296,17 @@ Production storefronts deploy `SecurityDeterrent.tsx` to preserve code integrity
 
 ### 13. Cryptographic Order OTP Binding & Payment Webhook Validation
 Order placement OTPs compute a SHA-256 cart content digest binding the user ID, cart items, currency, and total amount. Checkout verification rejects any transaction where cart parameters have been tampered with. Regional BNPL payment webhooks (Tamara and Tabby) rigorously validate provider origin, order reference existence, currency, and exact amount matching before marking orders as paid.
+
+### 14. Admin-Controlled Payment Method Availability
+Checkout/payment method exposure is controlled by admin-managed store settings (`paymentMethodSettings`) with secure defaults (COD and in-store enabled; credit/debit card, bank transfer, Tabby, and Tamara disabled). Availability is enforced on the server in pricing calculation, order creation, and payment initiation paths, preventing disabled methods from being submitted directly via API.
+
+---
+
+## Analytics & Experience Monitoring
+
+- **Google Analytics**: The storefront loads the global Google Analytics integration via `frontend/components/analytics/GoogleAnalytics.tsx`.
+- **Microsoft Clarity**: Microsoft Clarity is loaded globally from the root app layout (`frontend/app/layout.tsx`) using Next.js `Script` with `afterInteractive` strategy and project ID `zz612lpoio`, enabling session replay/heatmap insights across storefront pages.
+- **Operational Note**: Analytics scripts run on the frontend deployment. Backend/cPanel deployments are managed separately and are not automatically updated by frontend GitHub/Vercel deployments.
 
 ---
 
@@ -443,10 +477,10 @@ npm run dev:frontend
 
 ## Testing & Quality Assurance
 
-The test suite validates financial calculation accuracy, concurrency control, media pipelines, authentication security, and CodeQL vulnerability remediations across **207 passing tests**:
+The test suite validates financial calculation accuracy, concurrency control, media pipelines, authentication security, and CodeQL vulnerability remediations across **222 passing tests**:
 
 ```bash
-# Execute backend unit and integration test suite (207 tests passing)
+# Execute backend unit and integration test suite (222 tests passing)
 npm run test:backend
 
 # Run comprehensive financial, inventory & security E2E matrix
