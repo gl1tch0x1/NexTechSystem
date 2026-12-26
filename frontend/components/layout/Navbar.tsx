@@ -299,7 +299,7 @@ export function Navbar() {
     }
     currencyTimeoutRef.current = setTimeout(() => {
       setCurrencyDropdownOpen(false);
-    }, 110);
+    }, 260);
   };
 
   const handleMouseEnter = (catId: string) => {
@@ -529,7 +529,7 @@ export function Navbar() {
                   }}
                   onMouseEnter={handleCurrencyMouseEnter}
                   onMouseLeave={handleCurrencyMouseLeave}
-                  className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl py-2 z-50 origin-top-right overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-['']"
+                  className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl py-2 z-50 origin-top-right overflow-hidden before:absolute before:-top-4 before:left-0 before:right-0 before:h-4 before:content-['']"
                 >
                   <div className="px-3.5 py-1.5 text-[10px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <span>Select Currency</span>
