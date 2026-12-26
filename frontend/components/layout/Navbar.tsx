@@ -279,6 +279,7 @@ export function Navbar() {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currencyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currencyRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   const activeCategoryData = useMemo(
     () => NAV_CATEGORIES.find((c) => c.id === activeCategory),
@@ -299,7 +300,7 @@ export function Navbar() {
     }
     currencyTimeoutRef.current = setTimeout(() => {
       setCurrencyDropdownOpen(false);
-    }, 260);
+    }, 180);
   };
 
   const handleMouseEnter = (catId: string) => {
@@ -321,7 +322,7 @@ export function Navbar() {
     }
     timeoutRef.current = setTimeout(() => {
       setActiveCategory(null);
-    }, 260);
+    }, 180);
   };
 
   const handleSubmenuMouseEnter = () => {
@@ -338,6 +339,28 @@ export function Navbar() {
     if (currencyTimeoutRef.current) clearTimeout(currencyTimeoutRef.current);
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!activeCategory) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setActiveCategory(null);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [activeCategory]);
+
+  useEffect(() => {
+    if (!currencyDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (currencyRef.current && !currencyRef.current.contains(e.target as Node)) {
+        setCurrencyDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [currencyDropdownOpen]);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -851,8 +874,8 @@ export function Navbar() {
 
       {/* 3. SUB-NAVIGATION CATEGORIES BAR WITH FRAMER MOTION INTERACTION */}
       <nav
+        ref={navRef}
         className="relative border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/50 hidden md:block"
-        onMouseEnter={handleSubmenuMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -941,7 +964,6 @@ export function Navbar() {
               animate="visible"
               exit="exit"
               onMouseEnter={handleSubmenuMouseEnter}
-              onMouseLeave={handleMouseLeave}
               className="absolute top-full left-0 right-0 z-50 pt-1 pointer-events-auto origin-top before:absolute before:-top-4 before:left-0 before:right-0 before:h-4 before:content-['']"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
