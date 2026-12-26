@@ -158,7 +158,7 @@ export class OrderController {
           items,
           productsMap,
           couponCode,
-          paymentMethod: paymentMethod || 'COD', // Default to COD for OTP verification if not provided
+          paymentMethod,
           shippingAddress,
           userId: req.user.id,
           requestedWalletDeduction: requestedWallet,
@@ -211,7 +211,7 @@ export class OrderController {
         items,
         shippingAddress,
         billingAddress: billingAddress || shippingAddress,
-        paymentMethod: paymentMethod || 'CREDIT_CARD',
+        paymentMethod,
         couponCode,
         walletAmountToUse: walletAmountToUse ? parseFloat(walletAmountToUse) : undefined,
         notes,
