@@ -280,6 +280,8 @@ export function Navbar() {
   const currencyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currencyRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const userDropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
 
   const activeCategoryData = useMemo(
     () => NAV_CATEGORIES.find((c) => c.id === activeCategory),
@@ -300,6 +302,22 @@ export function Navbar() {
     }
     currencyTimeoutRef.current = setTimeout(() => {
       setCurrencyDropdownOpen(false);
+    }, 180);
+  };
+
+  const handleUserMouseEnter = () => {
+    if (userDropdownTimeoutRef.current) {
+      clearTimeout(userDropdownTimeoutRef.current);
+      userDropdownTimeoutRef.current = null;
+    }
+  };
+
+  const handleUserMouseLeave = () => {
+    if (userDropdownTimeoutRef.current) {
+      clearTimeout(userDropdownTimeoutRef.current);
+    }
+    userDropdownTimeoutRef.current = setTimeout(() => {
+      setUserDropdownOpen(false);
     }, 180);
   };
 
@@ -335,8 +353,10 @@ export function Navbar() {
   useEffect(() => {
     setActiveCategory(null);
     setCurrencyDropdownOpen(false);
+    setUserDropdownOpen(false);
     setMobileMenuOpen(false);
     if (currencyTimeoutRef.current) clearTimeout(currencyTimeoutRef.current);
+    if (userDropdownTimeoutRef.current) clearTimeout(userDropdownTimeoutRef.current);
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, [pathname]);
 
@@ -361,6 +381,17 @@ export function Navbar() {
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [currencyDropdownOpen]);
+
+  useEffect(() => {
+    if (!userDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [userDropdownOpen]);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -669,7 +700,12 @@ export function Navbar() {
           </Link>
 
           {/* Modern Profile / User Button - visible on sm+ */}
-          <div className="relative hidden sm:block shrink-0">
+          <div
+            ref={userDropdownRef}
+            className="relative hidden sm:block shrink-0"
+            onMouseEnter={handleUserMouseEnter}
+            onMouseLeave={handleUserMouseLeave}
+          >
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
               aria-label={user ? `Account menu for ${user.name}` : 'Account menu'}
