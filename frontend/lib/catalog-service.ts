@@ -1,5 +1,6 @@
 import { Product, Category, Brand } from '@/types';
 import { matchesCategoryFilter, getProductDisplayPriority } from './category-match';
+import { productMatchesAdvancedFilters } from './catalog-filters';
 
 export { matchesCategoryFilter, getProductDisplayPriority } from './category-match';
 import productsData from '@/data/products.json';
@@ -364,6 +365,7 @@ export interface CatalogFilterOptions {
   status?: string;
   page?: number | string;
   limit?: number | string;
+  [key: string]: string | number | boolean | undefined;
 }
 
 export interface CatalogFilterResult {
@@ -392,6 +394,12 @@ export function filterCatalogProducts(options: CatalogFilterOptions = {}): Catal
   const onSaleOnly = options.onSale === true || options.onSale === 'true' || options.onSale === '1';
   const featuredOnly = options.featured === true || options.featured === 'true' || options.featured === '1';
   const sellerTypeFilter = options.sellerType ? String(options.sellerType).toUpperCase().trim() : '';
+
+  const advancedParams = new URLSearchParams();
+  for (const [k, v] of Object.entries(options)) {
+    if (v === undefined || v === null || v === '') continue;
+    advancedParams.set(k, String(v));
+  }
 
   let filtered = getSortedCatalog().filter(p => {
     if (featuredOnly && !p.isFeatured) return false;
@@ -562,6 +570,9 @@ export function filterCatalogProducts(options: CatalogFilterOptions = {}): Catal
         desc.includes(q);
       if (!match) return false;
     }
+
+    // Advanced spec/attribute filters (600+ options across groups)
+    if (!productMatchesAdvancedFilters(p, advancedParams)) return false;
 
     return true;
   });

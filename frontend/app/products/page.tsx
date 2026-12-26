@@ -22,6 +22,7 @@ import {
   getAllCatalogProducts,
   matchesCategoryFilter,
 } from '@/lib/catalog-service';
+import { CATALOG_FILTER_GROUPS } from '@/lib/catalog-filters';
 import {
   resolveCatalogSeo,
   buildCatalogMetadata,
@@ -49,6 +50,7 @@ interface ProductsPageProps {
     featured?: string;
     sort?: string;
     page?: string;
+    [key: string]: string | undefined;
   }>;
 }
 
@@ -144,8 +146,14 @@ async function getProductsData(params: Record<string, any>) {
     console.warn('[Products] Error fetching catalog data from backend API:', err);
   }
 
-  // If remote backend returned sparse or incomplete products, seamlessly populate from verified catalog
-  if (products.length <= 2 && total <= 2) {
+  // If remote backend returned sparse/incomplete products, or when advanced spec filters are selected
+  // (backend may not support them), use the local catalog filter engine for correct results.
+  const hasAdvancedFilters = CATALOG_FILTER_GROUPS.some((g) => {
+    const raw = (params as any)?.[g.param];
+    return typeof raw === 'string' && raw.trim().length > 0;
+  });
+
+  if ((products.length <= 2 && total <= 2) || hasAdvancedFilters) {
     const catalogResult = filterCatalogProducts({
       ...params,
       page,
@@ -321,6 +329,23 @@ export default async function ProductsCatalogPage({ searchParams }: ProductsPage
     delete q.sellerType;
     delete q.page;
     activePills.push({ label: 'Tier-1 Direct OEM Only', removeQuery: q });
+  }
+
+  // Advanced spec filter pills
+  for (const group of CATALOG_FILTER_GROUPS) {
+    const raw = (resolvedParams as any)[group.param];
+    if (!raw || typeof raw !== 'string') continue;
+    const values = raw.split(',').map(v => v.trim()).filter(Boolean);
+    for (const value of values) {
+      const option = group.options.find(o => o.value === value);
+      if (!option) continue;
+      const remaining = values.filter(v => v !== value);
+      const q: Record<string, any> = { ...resolvedParams };
+      if (remaining.length > 0) q[group.param] = remaining.join(',');
+      else delete q[group.param];
+      delete q.page;
+      activePills.push({ label: `${group.label}: ${option.label}`, removeQuery: q });
+    }
   }
 
   // Helper to build canonical page URL preserving all active filters

@@ -25,6 +25,7 @@ import {
   Gamepad2,
   Briefcase,
 } from 'lucide-react';
+import { CATALOG_FILTER_GROUPS, getSelectedValues, toggleParamValue, countActiveAdvancedFilters } from '@/lib/catalog-filters';
 
 interface AdvancedCatalogFilterProps {
   categories: Category[];
@@ -186,11 +187,16 @@ export function AdvancedCatalogFilter({
   const searchParams = useSearchParams();
   const { currentCurrency } = useCurrency();
 
-  // Collapsible section state (procurement section removed per requirement)
+  // Collapsible section state
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     categories: true,
     price: true,
     brands: true,
+    ram: false,
+    storage: false,
+    processorFamily: false,
+    screenSize: false,
+    graphicsModel: false,
   });
 
   // Track manually expanded category submenus
@@ -198,6 +204,7 @@ export function AdvancedCatalogFilter({
     cat_laptops: true,
     cat_storage: true,
   });
+  const [groupSearch, setGroupSearch] = useState<Record<string, string>>({});
 
   const toggleSection = (section: string) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -250,7 +257,7 @@ export function AdvancedCatalogFilter({
     router.push('/products');
   };
 
-  // Count active filters (strictly catalog filters, no procurement)
+  // Count active filters (catalog + advanced)
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (currentCategory) count++;
@@ -258,6 +265,7 @@ export function AdvancedCatalogFilter({
     if (currentBrand) count++;
     if (currentSearch) count++;
     if (currentMinPrice || currentMaxPrice) count++;
+    count += countActiveAdvancedFilters(searchParams);
     return count;
   }, [
     currentCategory,
@@ -266,6 +274,7 @@ export function AdvancedCatalogFilter({
     currentSearch,
     currentMinPrice,
     currentMaxPrice,
+    searchParams,
   ]);
 
   // Find active taxonomy rule if current category matches one
@@ -838,6 +847,87 @@ export function AdvancedCatalogFilter({
               </div>
             </div>
           )}
+        </div>
+        {/* 4. Advanced Spec Filters (data-driven) */}
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+              <span>Advanced Specs</span>
+            </h3>
+            <span className="text-[10px] font-mono text-slate-400">{CATALOG_FILTER_GROUPS.reduce((n,g)=>n+g.options.length,0)} options</span>
+          </div>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">Filter by RAM, storage, processor, display, graphics, connectivity, and more.</p>
+          <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
+            {CATALOG_FILTER_GROUPS.map((group) => {
+              const selected = getSelectedValues(searchParams, group.param);
+              const isOpen = !!openSections[group.id];
+              const q = (groupSearch[group.id] || '').toLowerCase().trim();
+              const options = q ? group.options.filter(o => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)) : group.options;
+              return (
+                <div key={group.id} className="border border-slate-200/80 dark:border-slate-800 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(group.id)}
+                    className="w-full flex items-center justify-between px-3 py-2 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">{group.label}</span>
+                      {selected.length > 0 && (
+                        <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-cyan-300">{selected.length}</span>
+                      )}
+                    </div>
+                    {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                  </button>
+                  {isOpen && (
+                    <div className="px-3 pb-3 space-y-2 border-t border-slate-100 dark:border-slate-800">
+                      {group.options.length > 8 && (
+                        <div className="relative pt-2">
+                          <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={groupSearch[group.id] || ''}
+                            onChange={(e) => setGroupSearch(prev => ({ ...prev, [group.id]: e.target.value }))}
+                            placeholder={`Search ${group.label.toLowerCase()}...`}
+                            className="w-full pl-7 pr-2 py-1.5 text-[11px] rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      )}
+                      <div className="max-h-44 overflow-y-auto space-y-1 pt-1">
+                        {options.map((option) => {
+                          const checked = selected.includes(option.value);
+                          return (
+                            <label key={option.value} className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer py-0.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  const next = toggleParamValue(searchParams, group.param, option.value);
+                                  router.push(`/products?${next.toString()}`);
+                                }}
+                                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className={checked ? 'font-semibold text-blue-700 dark:text-cyan-300' : ''}>{option.label}</span>
+                            </label>
+                          );
+                        })}
+                        {options.length === 0 && <div className="text-[10px] text-slate-400 py-2">No matching options.</div>}
+                      </div>
+                      {selected.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => updateFilters({ [group.param]: null })}
+                          className="text-[10px] text-red-500 hover:text-red-600 font-medium cursor-pointer"
+                        >
+                          Clear {group.label}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </aside>
