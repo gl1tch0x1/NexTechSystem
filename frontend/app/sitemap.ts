@@ -1,5 +1,15 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl } from '@/lib/seo/site-config';
+
+function xmlEscapeUrl(url: string): string {
+  // Next.js sitemap XML serializer may not escape '&' in image/loc values.
+  // Escape bare ampersands to produce valid XML.
+  return url.replace(/&(?!amp;|#\d+;|#x[0-9a-fA-F]+;|lt;|gt;|quot;|apos;)/g, '&amp;');
+}
+
+function u(path: string): string {
+  return xmlEscapeUrl(absoluteUrl(path));
+}
 import {
   getAllCatalogProducts,
   getCatalogCategories,
@@ -23,8 +33,10 @@ function validDate(value?: string | null): Date | undefined {
 function toAbsoluteImageUrl(raw: string | undefined): string | undefined {
   if (!raw || isPlaceholderImageUrl(raw)) return undefined;
   if (raw.startsWith('data:')) return undefined;
-  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-  return absoluteUrl(raw.startsWith('/') ? raw : `/${raw}`);
+  const abs = raw.startsWith('http://') || raw.startsWith('https://')
+    ? raw
+    : absoluteUrl(raw.startsWith('/') ? raw : `/${raw}`);
+  return xmlEscapeUrl(abs);
 }
 
 /**
@@ -58,20 +70,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const entries: MetadataRoute.Sitemap = [
     // Static public, indexable, canonical pages. No fabricated lastmod.
-    { url: absoluteUrl('/') },
-    { url: absoluteUrl('/products') },
-    { url: absoluteUrl('/pc-builder') },
-    { url: absoluteUrl('/shipping') },
-    { url: absoluteUrl('/warranty') },
-    { url: absoluteUrl('/privacy') },
-    { url: absoluteUrl('/terms') },
+    { url: u('/') },
+    { url: u('/products') },
+    { url: u('/pc-builder') },
+    { url: u('/shipping') },
+    { url: u('/warranty') },
+    { url: u('/privacy') },
+    { url: u('/terms') },
   ];
 
   // Category landing pages with at least one published product.
   for (const category of categories) {
     const matched = products.filter((p) => matchesCategoryFilter(p, category.id));
     if (matched.length === 0) continue;
-    const url = absoluteUrl(`/products?category=${encodeURIComponent(category.slug || category.id)}`);
+    const url = u(`/products?category=${encodeURIComponent(category.slug || category.id)}`);
     const lastModified = matched
       .map((p) => validDate(p.updatedAt))
       .filter((d): d is Date => Boolean(d))
@@ -87,7 +99,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         p.brandName?.toLowerCase() === brand.name.toLowerCase()
     );
     if (matched.length === 0) continue;
-    const url = absoluteUrl(`/products?brand=${encodeURIComponent(brand.slug || brand.id)}`);
+    const url = u(`/products?brand=${encodeURIComponent(brand.slug || brand.id)}`);
     const lastModified = matched
       .map((p) => validDate(p.updatedAt))
       .filter((d): d is Date => Boolean(d))
@@ -97,7 +109,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Published product pages.
   for (const product of products) {
-    const url = absoluteUrl(`/products/${product.slug.toLowerCase()}`);
+    const url = u(`/products/${product.slug.toLowerCase()}`);
     const lastModified = validDate(product.updatedAt);
     const image = toAbsoluteImageUrl(getAuthenticProductImage(product));
     entries.push({

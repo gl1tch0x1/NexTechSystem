@@ -35,6 +35,7 @@ assert(!sitemap.includes('generateSitemaps'), 'does not use generateSitemaps (ro
 assert(sitemap.includes('isPublishableProduct'), 'filters publishable products');
 assert(sitemap.includes('getAuthenticProductImage'), 'includes product image sitemap support');
 assert(sitemap.includes('dedupe'), 'dedupes sitemap URLs');
+assert(sitemap.includes('xmlEscapeUrl'), 'escapes ampersands for valid XML sitemap output');
 assert(!sitemap.includes('priority:'), 'omits unnecessary priority field');
 assert(!sitemap.includes('changeFrequency'), 'omits unnecessary changefreq field');
 assert(sitemap.includes('validDate'), 'uses real-date validation for lastmod');
