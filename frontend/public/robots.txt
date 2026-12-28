@@ -1,0 +1,447 @@
+# NEXTECH SYSTEMS - ADVANCED ROBOTS.TXT
+# Website: https://www.nextechsystem.com/
+# Business: IT Hardware, Wholesale, Retail & Technology Solutions
+#
+# PURPOSE:
+# - Search engine crawling and indexing guidance
+# - AI search engine discoverability
+# - AI training crawler preferences
+# - E-commerce crawl optimization
+# - Private and transactional route exclusion
+
+
+# 01. GOOGLE SEARCH CRAWLERS
+
+User-agent: Googlebot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /reseller/
+Disallow: /account/
+Disallow: /my-account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /order-confirmation/
+Disallow: /wishlist/
+Disallow: /cart/
+
+Allow: /products/
+Allow: /product/
+Allow: /category/
+Allow: /categories/
+Allow: /brands/
+Allow: /brand/
+Allow: /collections/
+Allow: /images/
+Allow: /uploads/
+Allow: /assets/
+
+
+# Google Image Crawler
+
+User-agent: Googlebot-Image
+Allow: /images/
+Allow: /uploads/
+Allow: /assets/
+Allow: /
+
+
+# Google Other / Ads Landing Pages
+
+User-agent: GoogleOther
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+
+
+# 02. BING AND MICROSOFT SEARCH CRAWLERS
+
+User-agent: Bingbot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /reseller/
+Disallow: /account/
+Disallow: /my-account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /order-confirmation/
+Disallow: /cart/
+Disallow: /wishlist/
+
+User-agent: MSNBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: BingPreview
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+
+# 03. OTHER MAJOR SEARCH ENGINE CRAWLERS
+
+User-agent: Applebot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+
+User-agent: DuckDuckBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: YandexBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+Crawl-delay: 5
+
+User-agent: Baiduspider
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: Slurp
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: Sogou
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+
+User-agent: SeznamBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+
+User-agent: Qwantify
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+
+User-agent: Pinterestbot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+
+
+# 04. OPENAI CRAWLERS
+
+# AI search discovery
+
+User-agent: OAI-SearchBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /reseller/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+Disallow: /wishlist/
+Disallow: /order-confirmation/
+
+
+# AI training crawler
+
+User-agent: GPTBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /reseller/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+Disallow: /wishlist/
+
+
+# User-triggered ChatGPT browsing
+
+User-agent: ChatGPT-User
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+Disallow: /wishlist/
+
+
+# 05. ANTHROPIC / CLAUDE CRAWLERS
+
+# AI search discovery
+
+User-agent: Claude-SearchBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+
+
+# AI training crawler
+
+User-agent: ClaudeBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+
+
+# User-triggered browsing
+
+User-agent: Claude-User
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+
+
+# Legacy Anthropic identifier
+
+User-agent: anthropic-ai
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+
+# 06. PERPLEXITY AI CRAWLERS
+
+User-agent: PerplexityBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+
+User-agent: Perplexity-User
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+
+
+# 07. GOOGLE GEMINI / AI CRAWLERS
+
+User-agent: Google-Extended
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+
+User-agent: GoogleOther
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+
+# 08. META AI CRAWLERS
+
+User-agent: meta-externalagent
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /cart/
+
+
+# 09. COHERE AI CRAWLERS
+
+User-agent: cohere-ai
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: cohere-training-data-crawler
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+
+# 10. MISTRAL / OTHER AI ASSISTANTS
+
+User-agent: MistralAI-User
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: DuckAssistBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: YouBot
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+User-agent: Gemini-Deep-Research
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /account/
+Disallow: /checkout/
+
+
+# 11. ADVERTISING AND PRODUCT DISCOVERY CRAWLERS
+
+User-agent: AdsBot-Google
+Allow: /
+
+User-agent: AdsBot-Google-Mobile
+Allow: /
+
+User-agent: AdsBot-Google-Mobile-Apps
+Allow: /
+
+User-agent: Mediapartners-Google
+Allow: /
+
+
+# 12. GENERAL CRAWLER POLICY
+
+User-agent: *
+
+Allow: /
+
+# Administrative routes
+Disallow: /admin/
+Disallow: /dashboard/
+
+# Backend / API
+Disallow: /api/
+Disallow: /internal/
+Disallow: /private/
+
+# Customer account routes
+Disallow: /account/
+Disallow: /my-account/
+Disallow: /profile/
+Disallow: /user/
+Disallow: /member/
+
+# E-commerce transaction routes
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /order-confirmation/
+Disallow: /orders/
+Disallow: /wishlist/
+
+# Reseller and restricted areas
+Disallow: /reseller/
+
+# Authentication
+Disallow: /login/
+Disallow: /register/
+Disallow: /signup/
+Disallow: /forgot-password/
+Disallow: /reset-password/
+
+# Internal application functionality
+Disallow: /search/
+Disallow: /compare/
+Disallow: /tracking/
+Disallow: /verify-id/
+
+# Temporary and development paths
+Disallow: /test/
+Disallow: /staging/
+Disallow: /debug/
+Disallow: /tmp/
+
+
+# 13. SITEMAP DECLARATION
+
+Sitemap: https://www.nextechsystem.com/sitemap.xml
