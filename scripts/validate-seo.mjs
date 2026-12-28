@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -30,13 +30,11 @@ assert(!robots.includes('Disallow: /images/'), 'does not block images');
 assert(!robots.includes('Disallow: /uploads/'), 'does not block uploads');
 
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-assert(sitemap.includes('export async function generateSitemaps'), 'sitemap uses generateSitemaps index');
-assert(sitemap.includes("id: 'static'"), 'includes static sitemap segment');
-assert(sitemap.includes("id: 'categories'"), 'includes categories sitemap segment');
-assert(sitemap.includes("id: 'brands'"), 'includes brands sitemap segment');
-assert(sitemap.includes("products-"), 'includes product sitemap segments');
+assert(sitemap.includes('export default function sitemap'), 'sitemap default export exists (serves /sitemap.xml)');
+assert(!sitemap.includes('generateSitemaps'), 'does not use generateSitemaps (root route would not serve /sitemap.xml)');
 assert(sitemap.includes('isPublishableProduct'), 'filters publishable products');
 assert(sitemap.includes('getAuthenticProductImage'), 'includes product image sitemap support');
+assert(sitemap.includes('dedupe'), 'dedupes sitemap URLs');
 assert(!sitemap.includes('priority:'), 'omits unnecessary priority field');
 assert(!sitemap.includes('changeFrequency'), 'omits unnecessary changefreq field');
 assert(sitemap.includes('validDate'), 'uses real-date validation for lastmod');

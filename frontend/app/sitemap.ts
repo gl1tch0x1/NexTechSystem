@@ -12,8 +12,6 @@ import { getAuthenticProductImage, isPlaceholderImageUrl } from '@/lib/product-i
 /** Refresh hourly so newly published products/categories appear without a redeploy. */
 export const revalidate = 3600;
 
-const PRODUCTS_PER_SITEMAP = 5000;
-
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
 function validDate(value?: string | null): Date | undefined {
@@ -42,10 +40,6 @@ export function isPublishableProduct(product: Product): boolean {
   return approval === 'APPROVED' || approval === 'ACTIVE';
 }
 
-function getPublishedProducts(): Product[] {
-  return getAllCatalogProducts().filter(isPublishableProduct);
-}
-
 function dedupe(entries: SitemapEntry[]): SitemapEntry[] {
   const seen = new Set<string>();
   const out: SitemapEntry[] = [];
@@ -57,9 +51,13 @@ function dedupe(entries: SitemapEntry[]): SitemapEntry[] {
   return out;
 }
 
-function staticEntries(): MetadataRoute.Sitemap {
-  // Only real, public, indexable, canonical pages. No fabricated lastmod.
-  return [
+export default function sitemap(): MetadataRoute.Sitemap {
+  const products = getAllCatalogProducts().filter(isPublishableProduct);
+  const categories = getCatalogCategories().filter((c) => c.isActive !== false);
+  const brands = getCatalogBrands().filter((b) => b.isActive !== false);
+
+  const entries: MetadataRoute.Sitemap = [
+    // Static public, indexable, canonical pages. No fabricated lastmod.
     { url: absoluteUrl('/') },
     { url: absoluteUrl('/products') },
     { url: absoluteUrl('/pc-builder') },
@@ -68,12 +66,8 @@ function staticEntries(): MetadataRoute.Sitemap {
     { url: absoluteUrl('/privacy') },
     { url: absoluteUrl('/terms') },
   ];
-}
 
-function categoryEntries(products: Product[]): MetadataRoute.Sitemap {
-  const categories = getCatalogCategories().filter((c) => c.isActive !== false);
-  const entries: SitemapEntry[] = [];
-
+  // Category landing pages with at least one published product.
   for (const category of categories) {
     const matched = products.filter((p) => matchesCategoryFilter(p, category.id));
     if (matched.length === 0) continue;
@@ -84,13 +78,8 @@ function categoryEntries(products: Product[]): MetadataRoute.Sitemap {
       .sort((a, b) => b.getTime() - a.getTime())[0];
     entries.push({ url, ...(lastModified ? { lastModified } : {}) });
   }
-  return dedupe(entries);
-}
 
-function brandEntries(products: Product[]): MetadataRoute.Sitemap {
-  const brands = getCatalogBrands().filter((b) => b.isActive !== false);
-  const entries: SitemapEntry[] = [];
-
+  // Brand landing pages with at least one published product.
   for (const brand of brands) {
     const matched = products.filter(
       (p) =>
@@ -105,11 +94,8 @@ function brandEntries(products: Product[]): MetadataRoute.Sitemap {
       .sort((a, b) => b.getTime() - a.getTime())[0];
     entries.push({ url, ...(lastModified ? { lastModified } : {}) });
   }
-  return dedupe(entries);
-}
 
-function productEntries(products: Product[]): MetadataRoute.Sitemap {
-  const entries: SitemapEntry[] = [];
+  // Published product pages.
   for (const product of products) {
     const url = absoluteUrl(`/products/${product.slug.toLowerCase()}`);
     const lastModified = validDate(product.updatedAt);
@@ -120,55 +106,6 @@ function productEntries(products: Product[]): MetadataRoute.Sitemap {
       ...(image ? { images: [image] } : {}),
     });
   }
+
   return dedupe(entries);
-}
-
-function getProductChunks(products: Product[]): Product[][] {
-  if (products.length === 0) return [[]];
-  const chunks: Product[][] = [];
-  for (let i = 0; i < products.length; i += PRODUCTS_PER_SITEMAP) {
-    chunks.push(products.slice(i, i + PRODUCTS_PER_SITEMAP));
-  }
-  return chunks;
-}
-
-/**
- * Next.js sitemap index generation.
- * Produces a sitemap index at /sitemap.xml with child sitemaps:
- * - /sitemap/static.xml
- * - /sitemap/categories.xml
- * - /sitemap/brands.xml
- * - /sitemap/products-0.xml (and more when catalog exceeds chunk size)
- */
-export async function generateSitemaps() {
-  const products = getPublishedProducts();
-  const chunks = getProductChunks(products);
-  return [
-    { id: 'static' },
-    { id: 'categories' },
-    { id: 'brands' },
-    ...chunks.map((_, index) => ({ id: `products-${index}` })),
-  ];
-}
-
-export default async function sitemap(props: {
-  id: Promise<string | number> | string | number;
-}): Promise<MetadataRoute.Sitemap> {
-  const rawId = await props.id;
-  const id = String(rawId);
-  const products = getPublishedProducts();
-
-  if (id === 'static') return staticEntries();
-  if (id === 'categories') return categoryEntries(products);
-  if (id === 'brands') return brandEntries(products);
-
-  if (id.startsWith('products-')) {
-    const index = Number.parseInt(id.replace('products-', ''), 10);
-    const chunks = getProductChunks(products);
-    const chunk = Number.isFinite(index) && index >= 0 ? chunks[index] || [] : [];
-    return productEntries(chunk);
-  }
-
-  // Fallback for unexpected id: return static sitemap only (no fabricated URLs).
-  return staticEntries();
 }
