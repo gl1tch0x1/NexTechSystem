@@ -50,7 +50,7 @@ jobs:
           unzip -l backend-cpanel-update.zip | head -30
 
       - name: Upload cPanel package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-cpanel-update-${{ github.sha }}
           path: backend-cpanel-update.zip
